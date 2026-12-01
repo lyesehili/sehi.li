@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 
-from build import DOMAIN, NAV_MORE, NAV_PRIMARY, ROOT, build_outputs
+from build import DOMAIN, NAV_MORE, NAV_PRIMARY, ROOT, UNPUBLISHED_PATHS, build_outputs
 
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
@@ -61,6 +61,9 @@ class Page(HTMLParser):
 
 def main():
     errors = []
+    for path in UNPUBLISHED_PATHS:
+        if (ROOT / path.strip("/") / "index.html").exists():
+            errors.append(f"{path}: unpublished page still has generated HTML; run scripts/build.py")
     # The homepage portrait uses a prepared, metadata-free WebP copy.
     photos = [*(ROOT / "assets").glob("pp.*"), *(ROOT / "assets").glob("pp-*")]
     for photo in photos:
@@ -121,7 +124,7 @@ def main():
         if not page.find("nav", **{"aria-label": "Main navigation"}):
             errors.append(f"{relative}: missing shared navigation")
         for _, path in NAV_PRIMARY + NAV_MORE:
-            if path not in page.refs:
+            if path not in UNPUBLISHED_PATHS and path not in page.refs:
                 errors.append(f"{relative}: missing navigation link to {path}")
         if "/" not in page.refs or "#main" not in page.refs:
             errors.append(f"{relative}: missing home or skip link")

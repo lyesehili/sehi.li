@@ -13,6 +13,7 @@ from xml.sax.saxutils import escape as xml_escape
 
 ROOT = Path(__file__).resolve().parents[1]
 DOMAIN = "https://sehi.li"
+UNPUBLISHED_PATHS = ("/gaming/", "/mountains/", "/music/", "/projects/polymarket/")
 NAV_PRIMARY = [("Home", "/"), ("About", "/about/"), ("Projects", "/projects/"), ("CV", "/cv/")]
 NAV_MORE = [("Video Games & Competitions", "/gaming/"), ("Mountains & Sports", "/mountains/"), ("Music & Films", "/music/"), ("Contact", "/contact/")]
 PROJECT_GROUPS = (
@@ -53,8 +54,9 @@ def nav_link(label, path, section):
 
 def navigation(section):
     primary = "\n        ".join(nav_link(label, path, section) for label, path in NAV_PRIMARY)
-    more = "\n            ".join(nav_link(label, path, section) for label, path in NAV_MORE)
-    active = ' class="has-current"' if any(path.strip("/") == section for _, path in NAV_MORE) else ""
+    visible_more = [(label, path) for label, path in NAV_MORE if path not in UNPUBLISHED_PATHS]
+    more = "\n            ".join(nav_link(label, path, section) for label, path in visible_more)
+    active = ' class="has-current"' if any(path.strip("/") == section for _, path in visible_more) else ""
     return f'''{primary}
         <details class="more-menu">
           <summary{active}>More <span class="chevron" aria-hidden="true"></span></summary>
@@ -133,6 +135,8 @@ def render_project_lists(projects):
         entries = []
         for slug in slugs:
             path = f"/projects/{slug}/"
+            if path in UNPUBLISHED_PATHS:
+                continue
             meta = projects[path]
             title = escape(meta.get("listing_title", meta["title"]), quote=False)
             link = f'<a href="{path}">{title}</a>'
@@ -172,12 +176,14 @@ def build_outputs():
     projects = {meta["path"]: meta for _, meta, _ in sources if meta.get("layout") == "project"}
     project_index, cv_projects = render_project_lists(projects)
     for source, meta, content in sources:
+        path = meta["path"]
+        if path in UNPUBLISHED_PATHS:
+            continue
         content = content.replace("{{project_index}}", project_index).replace("{{cv_projects}}", cv_projects)
         if "{{clip_gallery}}" in content:
             content = content.replace("{{clip_gallery}}", render_clips())
         if "{{music_tracks}}" in content:
             content = content.replace("{{music_tracks}}", render_tracks())
-        path = meta["path"]
         is_project = meta.get("layout") == "project"
         if is_project:
             for key in ("category", "status"):
@@ -223,4 +229,6 @@ if __name__ == "__main__":
         destination = ROOT / relative
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.write_text(content, encoding="utf-8")
+    for path in UNPUBLISHED_PATHS:
+        (ROOT / path.strip("/") / "index.html").unlink(missing_ok=True)
     print(f"Generated {len(outputs) - 1} pages and sitemap.xml. No deployment performed.")
