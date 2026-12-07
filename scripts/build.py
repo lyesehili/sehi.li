@@ -19,7 +19,7 @@ NAV_MORE = [("Video Games & Competitions", "/gaming/"), ("Mountains & Sports", "
 PROJECT_GROUPS = (
     ("Research & thesis", ("apollo", "bachelor-thesis")),
     ("Course projects", ("mapin", "iml", "distributed-key-value-store")),
-    ("Personal projects & explorations", ("poker-bot", "polymarket")),
+    ("Personal projects & explorations", ("AgentConnect", "poker-bot", "polymarket")),
 )
 
 
