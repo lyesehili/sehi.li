@@ -91,3 +91,30 @@ The repository checks, Foundry EVM tests, in-process ASGI tests, JavaScript UI s
 ## Frontend assets
 
 The dashboard uses the presentation's Inter Tight font and design colors. The two Sarah WebP images are crops from a diptych created with the built-in image-generation tool. The prompt asked for an editorial illustration with a straight central division, Sarah celebrating education funding with a laptop on the left, and the same Sarah in a graduation gown holding a diploma on an EPFL-inspired Lausanne campus on the right. It requested warm ivory, charcoal and restrained Swiss red, with no text or logos.
+
+## Hosted Arbitrum Sepolia rehearsal
+
+The public audience and presenter pages use the dedicated audience controller
+`0x5536502E4dA6Fd5d51B2ecef540960d770909aDd`. The deployment transaction is
+`0xff9f76db29c2256ab858bbcad1b1ef560e047fb0ad5450dea8a95bc89e6b75b1`.
+The relayer and state live on the rehearsal WSL host, with its systemd user
+units `agentconnect-audience-api` and `agentconnect-audience-tunnel`.
+The HTTPS Cloudflare Quick Tunnel is temporary. Keep the host and tunnel
+running during the event. If the tunnel URL changes, update the frontend
+endpoint and both pages' `connect-src`, then republish through GitHub Pages.
+
+The hosted load run created 200 distinct wallets in 28 seconds. The burst of
+200 purchase requests reached confirmed funding in 220.55 seconds. The audit
+checked all 200 receipts and independently read each wallet's ERC-20 and
+ERC-1155 balances from Arbitrum Sepolia. Sarah's loan reached exactly CHF
+20,000 with zero seeded funding. Provisioning, loan opening, and purchases
+used 0.001157705560716 test ETH from the relayer. Two Chromium phone contexts
+and the presenter displayed completion within 27 ms of one another.
+Let visitors open their wallets before the presenter cues the purchases.
+For a simultaneous room-wide burst, leave time for the confirmed feed to
+catch up while queued purchases remain visible on individual phones.
+
+The private presenter token is on the rehearsal host at
+`~/.local/state/agentconnect-audience/presenter.token`. Use it only in the
+protected presenter view. For an event, start a fresh loan and share the
+generated event link when the presenter confirms the session is open.
