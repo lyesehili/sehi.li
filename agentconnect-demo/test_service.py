@@ -10,7 +10,7 @@ import unittest
 import httpx
 from web3 import Web3
 
-from service import Runtime, Snapshot, create_app
+from service import Chain, Runtime, Snapshot, create_app
 
 
 class ChainFixture:
@@ -26,7 +26,7 @@ class ChainFixture:
         self.fail_next_send = False
         self.sign_count = 0
 
-    def read(self):
+    def read(self, known_openings=None):
         return self.next
 
     def wallet(self, session, wallet_id):
@@ -179,6 +179,32 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
                 "authorization,content-type",
             })
             self.assertEqual(response.status_code, expected)
+
+
+class ChainReadTests(unittest.TestCase):
+    def test_arbitrum_event_scan_uses_l2_blocks(self):
+        chain = Chain.__new__(Chain)
+        chain.chain_id = 421614
+        chain.confirmations = 2
+        chain.deployed_at = 336_099_431
+        chain.address = "0x" + "11" * 20
+        chain.snapshot = None
+        session = b"\x01" * 32
+        block = SimpleNamespace(hash=b"\x02" * 32, timestamp=1_796_000_000)
+        requests = []
+        chain.eth = SimpleNamespace(
+            block_number=336_099_700, get_block=lambda _: block,
+            get_logs=lambda params: requests.append(params) or [],
+        )
+        contract_session = SimpleNamespace(
+            call=lambda **_: (session, 1, 12_297_201, 1_796_020_000, 20_000, 100, 0, 0, 0),
+        )
+        chain.demo = SimpleNamespace(functions=SimpleNamespace(active=lambda: contract_session))
+        self.assertEqual(chain.read().session["id"], Web3.to_hex(session))
+        self.assertEqual(requests[0]["fromBlock"], 336_099_431)
+        self.assertEqual(requests[0]["toBlock"], 336_099_699)
+        chain.read({Web3.to_hex(session): 336_099_572})
+        self.assertEqual(requests[-1]["fromBlock"], 336_099_572)
 
 
 if __name__ == "__main__":

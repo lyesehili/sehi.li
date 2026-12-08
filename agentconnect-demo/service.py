@@ -84,7 +84,10 @@ class Chain:
     def __init__(self, rpc, deployment, artifact, key, allow_local=False):
         session = HttpSession()
         session.trust_env = False
-        self.w3 = Web3(Web3.HTTPProvider(rpc, request_kwargs={"timeout": 4, "allow_redirects": False}, session=session))
+        self.w3 = Web3(Web3.HTTPProvider(
+            rpc, request_kwargs={"timeout": 4, "allow_redirects": False}, session=session,
+            exception_retry_configuration=None,
+        ))
         self.eth = self.w3.eth
         self.chain_id = self.eth.chain_id
         if self.chain_id != deployment["chainId"] or (
@@ -94,6 +97,8 @@ class Chain:
         self.address = Web3.to_checksum_address(deployment["address"])
         self.deployed_at = deployment["block"]
         self.demo = self.eth.contract(address=self.address, abi=artifact["AudienceDemo"]["abi"])
+        self.provision_event = self.demo.events.WalletProvisioned()
+        self.investment_event = self.demo.events.Investment()
         self.signer = self.eth.account.from_key(key)
         if self.demo.functions.relayer().call() != self.signer.address:
             raise ValueError("Configured signer is not this deployment's relayer")
@@ -116,7 +121,7 @@ class Chain:
         address = self.w3.keccak(b"\xff" + bytes.fromhex(self.address[2:]) + salt + self.w3.keccak(proxy))[-20:]
         return Web3.to_checksum_address(address)
 
-    def read(self):
+    def read(self, known_openings=None):
         safe = max(0, self.eth.block_number - self.confirmations + 1)
         block = self.eth.get_block(safe)
         old = self.snapshot
@@ -131,14 +136,31 @@ class Chain:
         same = old and old.session and old.session["id"] == session_id and not rewound
         events = list(old.events) if same else []
         balances = dict(old.balances) if same else {}
-        start = old.block + 1 if same else opened
+        if old and not rewound:
+            start = old.block + 1
+        elif self.chain_id == 421614:
+            # Arbitrum's Solidity block.number is based on L1. Log queries use L2 block numbers.
+            start = (known_openings or {}).get(session_id, self.deployed_at)
+        else:
+            start = opened
         for origin in range(start, safe + 1, 2000):
-            window = {"from_block": origin, "to_block": min(origin + 1999, safe),
-                      "argument_filters": {"sessionId": session_id}}
-            for log in self.demo.events.WalletProvisioned.get_logs(**window):
-                balances[log.args.wallet] = (log.args.cash // UNIT, 0)
-            logs = self.demo.events.Investment.get_logs(**window)
-            for log in sorted(logs, key=lambda entry: (entry.blockNumber, entry.logIndex)):
+            # A single address-only scan avoids slow topic-filter queries on public Sepolia RPCs.
+            # Decode the contract's events and validate the indexed session locally.
+            logs = self.eth.get_logs({
+                "address": self.address, "fromBlock": origin, "toBlock": min(origin + 1999, safe),
+            })
+            for raw_log in sorted(logs, key=lambda entry: (entry.blockNumber, entry.logIndex)):
+                topics = raw_log.topics
+                if len(topics) < 2 or Web3.to_hex(topics[1]) != session_id:
+                    continue
+                signature = Web3.to_hex(topics[0])
+                if signature == self.provision_event.topic:
+                    log = self.provision_event.process_log(raw_log)
+                    balances[log.args.wallet] = (log.args.cash // UNIT, 0)
+                    continue
+                if signature != self.investment_event.topic:
+                    continue
+                log = self.investment_event.process_log(raw_log)
                 balances[log.args.wallet] = (log.args.cash // UNIT, log.args.tokens // UNIT)
                 events.append({
                     "hash": Web3.to_hex(log.transactionHash),
@@ -401,13 +423,21 @@ class Runtime:
             return {"opening": {"id": row["session"], **self.job_dict(row)}}
 
     def reconcile(self):
-        snapshot = self.chain.read()
         with self.lock:
             checkpoint = self.db.execute("SELECT block,hash FROM checkpoint WHERE id=1").fetchone()
-        rewound = snapshot.rewound
+        known_openings = None
+        checkpoint_rewound = False
         if checkpoint and self.chain.snapshot is None:
-            rewound = (snapshot.block < checkpoint["block"] or
-                       self.chain.eth.get_block(checkpoint["block"]).hash != checkpoint["hash"])
+            current_block = self.chain.eth.block_number
+            checkpoint_rewound = (current_block < checkpoint["block"] or
+                                  self.chain.eth.get_block(checkpoint["block"]).hash != checkpoint["hash"])
+            if not checkpoint_rewound:
+                with self.lock:
+                    known_openings = dict(self.db.execute(
+                        "SELECT session,block FROM jobs WHERE kind='open' AND status='confirmed' AND block IS NOT NULL"
+                    ).fetchall())
+        snapshot = self.chain.read(known_openings)
+        rewound = snapshot.rewound or checkpoint_rewound
         with self.lock:
             pending = self.db.execute("SELECT * FROM jobs WHERE status='pending' ORDER BY nonce").fetchall()
             if rewound:
