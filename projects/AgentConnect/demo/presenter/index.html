@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fbfaf8">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://agentconnect-api.sehi.li http://127.0.0.1:8088 http://localhost:8088; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta name="robots" content="noindex,nofollow">
+  <title>AgentConnect | Presenter</title>
+  <link rel="stylesheet" href="../demo.css">
+  <script type="module" src="./presenter.js"></script>
+</head>
+<body class="presenter">
+  <header class="topbar">
+    <a class="brand" href="../"><i aria-hidden="true"></i>AgentConnect</a>
+    <span class="connection" id="connection">Presenter access</span>
+  </header>
+  <main class="dashboard">
+    <div class="intro"><p class="eyebrow">Presenter View</p><h1>Sarah’s education loan</h1></div>
+    <section class="card presenter-controls" id="login">
+      <h2>Presenter access</h2>
+      <form id="signin">
+        <label for="access">Access token</label>
+        <input type="password" id="access" required autocomplete="off" spellcheck="false">
+        <button class="primary">Unlock presenter view</button>
+      </form>
+      <output id="login-status" for="access" role="status"></output>
+    </section>
+    <section class="card presenter-controls" id="controls" hidden>
+      <h2>Demo session</h2>
+      <form id="new-session">
+        <div class="fields">
+          <div><label for="goal">Funding target · CHF</label><input id="goal" type="number" value="20000" min="1" max="100000" required></div>
+          <div><label for="allocation">Per wallet · CHF-D</label><input id="allocation" type="number" value="100" min="1" max="100000" required></div>
+          <div><label for="seed-funding">Pre-seeded · CHF-D</label><input id="seed-funding" type="number" value="0" min="0" max="99999" required></div>
+        </div>
+        <button id="open-session" class="primary">Start a new on-chain loan</button>
+      </form>
+      <output id="session-status" role="status"></output>
+      <div id="invitation" class="invitation" hidden>
+        <button type="button" id="copy-link">Copy audience link</button>
+        <a id="audience-link" target="_blank" rel="noopener noreferrer">Open audience link ↗</a>
+      </div>
+    </section>
+    <div id="screen" hidden>
+      <div class="layout">
+        <section class="card loan" aria-label="Collective funding progress">
+          <div class="funding"><div class="funding-total"><strong id="funded">CHF 0</strong><span id="target">of CHF 20,000</span></div><span id="percent" class="percent">0%</span></div>
+          <progress id="progress" max="20000" value="0" aria-label="Confirmed loan funding"></progress>
+          <div class="funding-meta"><span id="investors">0 investors</span><span id="seeded" hidden></span></div>
+        </section>
+        <section class="card activity">
+          <h2>Blockchain activity</h2>
+          <p class="muted">Confirmed contributions on <span class="network-name">Arbitrum Sepolia</span></p>
+          <div class="chain-window"><div class="chain" id="chain" aria-hidden="true"></div></div>
+          <p class="muted" id="no-events">Waiting for the first on-chain contribution.</p>
+          <ol class="feed" id="feed"></ol>
+        </section>
+      </div>
+      <section class="celebration card" id="celebration" hidden tabindex="-1">
+        <p class="eyebrow">100% funded</p>
+        <h2>Together, you funded Sarah's future.</h2>
+        <div class="future-art" aria-label="Sarah celebrating and later graduating">
+          <img src="../sarah-celebrating.webp" alt="Illustration of Sarah celebrating her education funding" width="640" height="640">
+          <img src="../sarah-graduating.webp" alt="Illustration of Sarah graduating from EPFL" width="640" height="640">
+        </div>
+        <p class="muted">An illustrative future outcome · Sarah graduates from EPFL</p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
