@@ -70,7 +70,7 @@ function render() {
   el("wallet-address").hidden = !wallet;
   el("wallet-address").textContent = wallet?.address || "";
   el("wallet-note").textContent = wallet?.provisioned
-    ? "Arbitrum test wallet · Confirmed on-chain balances"
+    ? "Test wallet · Confirmed on-chain balances"
     : "Your wallet opens automatically from the event link.";
   el("transaction").hidden = !txHash;
   el("transaction-label").textContent = confirmed ? "✓ Confirmed on-chain" : failed ? "Transaction reverted" : "Awaiting confirmation";
@@ -183,7 +183,7 @@ async function match() {
   }
   stage = "quote";
   render();
-  amountField.focus({preventScroll: true});
+  action.focus({preventScroll: true});
 }
 
 async function confirm() {
