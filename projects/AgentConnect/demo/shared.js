@@ -1,4 +1,4 @@
-import {apiBase} from "./config.js";
+import {apiBase} from "./config.js?v=sepolia1";
 
 export const number = new Intl.NumberFormat("en-CH");
 export const format = amount => number.format(amount).replaceAll("’", ",").replaceAll("'", ",");
