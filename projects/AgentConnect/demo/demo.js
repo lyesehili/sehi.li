@@ -1,4 +1,4 @@
-import {api, el, format, isSepolia, pause, randomHex, renderEvents, renderLoan, transactionLink} from "./shared.js?v=investor-view";
+import {api, el, format, isSepolia, pause, randomHex, renderEvents, renderLoan, transactionLink} from "./shared.js?v=guardian-eight";
 
 const walletKey = "agentconnect-audience-wallet-v1";
 const inviteKey = "agentconnect-audience-invite-v1";
@@ -43,7 +43,7 @@ const amountField = el("amount");
 const search = el("search");
 const insufficientFunds = "Not enough money in your wallet.";
 const shareFormat = new Intl.NumberFormat("en-CH", {style: "percent", maximumFractionDigits: 3});
-const checks = [...el("checks").children];
+const previewChecks = [...el("checks").children].slice(0, -2);
 amountField.addEventListener("input", () => {
   formTouched = true;
   renderShare();
@@ -101,7 +101,11 @@ function render() {
   el("matching").hidden = stage !== "matching";
   search.hidden = stage !== "idle" || revealed;
   search.disabled = !session || !online || !(state.publicEntry || invite) || session.expired || session.closing;
-  el("guardian").hidden = stage !== "guardian" && stage !== "quote";
+  const approved = sending || pending || confirmed || failed;
+  el("guardian").hidden = !revealed;
+  el("check-approval").classList.toggle("passed", approved);
+  el("check-signing").classList.toggle("passed", Boolean(txHash));
+  if (approved) previewChecks.forEach(check => check.classList.add("passed"));
   const quote = stage === "quote" && wallet?.provisioned && !closed && !confirmed && !pending;
   el("quote").hidden = !quote;
   const limit = wallet && session ? available() : 0;
@@ -168,6 +172,7 @@ function useState(next) {
     lastJoin = 0;
     message = "";
     successKey = undefined;
+    previewChecks.forEach(check => check.classList.remove("passed"));
     el("action-panel").classList.remove("success");
     el("settlement").classList.remove("settled");
     el("balance").classList.remove("cash-updated");
@@ -188,10 +193,10 @@ async function match(searchFirst = true) {
     await pause(380);
     if (thisFlow !== flow) return;
   }
-  checks.forEach(check => check.classList.remove("passed"));
+  previewChecks.forEach(check => check.classList.remove("passed"));
   stage = "guardian";
   render();
-  for (const check of checks) {
+  for (const check of previewChecks) {
     await pause(130);
     if (thisFlow !== flow) return;
     check.classList.add("passed");

@@ -226,3 +226,18 @@ dialog.celebration::backdrop{background:#1119;backdrop-filter:blur(3px)}
 .audience #quote input {
   font-variant-numeric: tabular-nums;
 }
+
+@media(min-width:360px) {
+  .audience #checks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+  }
+}
+.audience #checks li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: baseline;
+}
+.audience #checks li::before {
+  width: auto;
+}

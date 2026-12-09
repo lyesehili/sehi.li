@@ -70,7 +70,8 @@ async function main() {
       await page.getByText("Guardian Rail", {exact: true}).waitFor();
       const confirmation = page.getByRole("button", {name: "Confirm investment"});
       await confirmation.waitFor();
-      assert.equal(await page.locator("#checks .passed").count(), 3);
+      assert.equal(await page.locator("#checks li").count(), 8);
+      assert.equal(await page.locator("#checks .passed").count(), 6);
       await view(page, "amount").fill("501");
       await page.getByText("Not enough money in your wallet.", {exact: true}).waitFor();
       await confirmation.click();
@@ -82,6 +83,7 @@ async function main() {
       assert(interactionMs < 8000, "Interactive flow took too long");
       console.log(`Search to confirmation click · ${interactionMs} ms`);
       await page.getByText("✓ Confirmed on-chain").waitFor({timeout: 90000});
+      assert.equal(await page.locator("#checks .passed").count(), 8);
       assert.match(await view(page, "transaction-hash").innerText(), /^0x[a-f0-9]{64}$/);
       await view(page, "settlement").waitFor();
       assert.equal(await view(page, "tokens").innerText(), "CHF 500");

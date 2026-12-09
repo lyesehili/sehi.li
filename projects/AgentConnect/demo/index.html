@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.trycloudflare.com http://127.0.0.1:8088 http://localhost:8088; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>AgentConnect | Investor View</title>
-  <link rel="stylesheet" href="./demo.css?v=investor-view">
-  <script type="module" src="./demo.js?v=investor-view"></script>
+  <link rel="stylesheet" href="./demo.css?v=guardian-eight">
+  <script type="module" src="./demo.js?v=guardian-eight"></script>
 </head>
 <body class="audience">
   <header class="topbar">
@@ -53,7 +53,14 @@
           <div id="guardian" hidden>
             <p class="eyebrow">Guardian Rail</p>
             <ol class="checks" id="checks">
-              <li>Investor eligibility</li><li>Wallet balance and loan capacity</li><li>Human approval required</li>
+              <li>Identity check</li>
+              <li>Asset screening</li>
+              <li>Valuation validation</li>
+              <li>Loan terms validation</li>
+              <li>Exposure and concentration</li>
+              <li>Transaction simulation</li>
+              <li id="check-approval">Approval decision</li>
+              <li id="check-signing">Isolated signing</li>
             </ol>
           </div>
           <form id="quote" hidden>
