@@ -1,4 +1,4 @@
-import {api, el, randomHex, renderEvents, renderLoan} from "../shared.js?v=chf500";
+import {api, el, randomHex, renderEvents, renderLoan} from "../shared.js?v=blockchain";
 
 let admin;
 let ledger = "";

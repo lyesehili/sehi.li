@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.trycloudflare.com http://127.0.0.1:8088 http://localhost:8088; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>AgentConnect | Investor View</title>
-  <link rel="stylesheet" href="./demo.css?v=chf500">
-  <script type="module" src="./demo.js?v=chf500"></script>
+  <link rel="stylesheet" href="./demo.css?v=blockchain">
+  <script type="module" src="./demo.js?v=blockchain"></script>
 </head>
 <body class="audience">
   <header class="topbar">
@@ -19,7 +19,7 @@
     <div class="intro">
       <p class="eyebrow">Investor View</p>
       <h1>Investment matching</h1>
-      <p class="muted" id="network">Arbitrum Sepolia · Test digital cash</p>
+      <p class="muted">Blockchain</p>
     </div>
     <div class="layout">
       <section class="card wallet" aria-labelledby="wallet-title">
@@ -31,7 +31,6 @@
           <div class="settlement-motion"><i class="cash-coin">CHF</i><i class="loan-unit"><span></span></i></div>
           <div class="settlement-values"><span id="cash-moved"></span><span id="tokens-moved"></span></div>
         </div>
-        <p id="wallet-note" class="muted">Your wallet opens automatically when the session starts.</p>
         <code id="wallet-address" hidden></code>
         <div class="action-panel">
           <button id="search" class="primary" type="button" disabled>Search for matching loans</button>
@@ -74,7 +73,7 @@
       </section>
       <section class="card activity" id="activity" aria-labelledby="activity-title" hidden>
         <h2 id="activity-title">Blockchain activity</h2>
-        <p class="muted">Confirmed contributions on <span class="network-name">Arbitrum Sepolia</span></p>
+        <p class="muted">Confirmed contributions</p>
         <div class="chain-window"><div class="chain" id="chain" aria-hidden="true"></div></div>
         <p class="muted" id="no-events">Waiting for the first on-chain contribution.</p>
         <ol class="feed" id="feed"></ol>

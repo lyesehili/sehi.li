@@ -1,4 +1,4 @@
-import {getApiBase, forgetApiBase} from "./config.js?v=chf500";
+import {getApiBase, forgetApiBase} from "./config.js?v=blockchain";
 
 export const number = new Intl.NumberFormat("en-CH");
 export const format = amount => number.format(amount).replaceAll("’", ",").replaceAll("'", ",");
@@ -60,9 +60,6 @@ export function renderLoan(state) {
   el("progress").value = session.funded;
   el("seeded").hidden = !session.seeded;
   el("seeded").textContent = `Pre-seeded CHF ${format(session.seeded)}`;
-  document.querySelectorAll(".network-name").forEach(node => {
-    node.textContent = isSepolia(state) ? "Arbitrum Sepolia" : "local Anvil";
-  });
   const complete = session.funded === session.target;
   const celebration = el("celebration");
   if (!complete || celebrationSession !== session.id) {

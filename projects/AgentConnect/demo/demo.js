@@ -1,4 +1,4 @@
-import {api, el, format, isSepolia, pause, randomHex, renderEvents, renderLoan, transactionLink} from "./shared.js?v=chf500";
+import {api, el, format, isSepolia, pause, randomHex, renderEvents, renderLoan, transactionLink} from "./shared.js?v=blockchain";
 
 const walletKey = "agentconnect-audience-wallet-v1";
 const inviteKey = "agentconnect-audience-invite-v1";
@@ -77,7 +77,6 @@ function render() {
   renderLoan(state);
   known = renderEvents(state, known);
   ledger = state.ledger;
-  el("network").textContent = `${isSepolia(state) ? "Arbitrum Sepolia" : "Local Anvil"} · Test digital cash`;
   const purchase = wallet?.purchase;
   const pending = purchase?.status === "queued" || purchase?.status === "pending";
   const confirmed = purchase?.status === "confirmed" && wallet.tokens > 0;
@@ -93,9 +92,6 @@ function render() {
   el("tokens").textContent = wallet?.provisioned ? `CHF ${format(wallet.tokens)}` : "—";
   el("wallet-address").hidden = !wallet;
   el("wallet-address").textContent = wallet?.address || "";
-  el("wallet-note").textContent = wallet?.provisioned
-    ? "Test wallet · Confirmed on-chain balances"
-    : "Your wallet opens automatically when the session starts.";
   el("transaction").hidden = !txHash && !pending && !sending;
   el("transaction-label").textContent = confirmed ? "✓ Confirmed on-chain" : failed ? "Transaction reverted" : txHash ? "Awaiting confirmation" : "Queued for submission";
   el("transaction-hash").textContent = txHash || "";
