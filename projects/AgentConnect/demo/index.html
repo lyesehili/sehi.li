@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fbfaf8">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://hash-internet-attributes-sixth.trycloudflare.com http://127.0.0.1:8088 http://localhost:8088; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://ralph-benchmark-police-applicant.trycloudflare.com http://127.0.0.1:8088 http://localhost:8088; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>AgentConnect | Investor View</title>
-  <link rel="stylesheet" href="./demo.css">
-  <script type="module" src="./demo.js?v=sepolia1"></script>
+  <link rel="stylesheet" href="./demo.css?v=wallet-first">
+  <script type="module" src="./demo.js?v=wallet-first"></script>
 </head>
-<body>
+<body class="audience">
   <header class="topbar">
     <a class="brand" href="../"><i aria-hidden="true"></i>AgentConnect</a>
     <span class="connection" id="connection">Connecting…</span>
@@ -22,42 +22,6 @@
       <p class="muted" id="network">Arbitrum Sepolia · Test digital cash</p>
     </div>
     <div class="layout">
-      <section class="card loan" aria-labelledby="loan-name">
-        <div class="loan-heading">
-          <span class="loan-icon" aria-hidden="true">↗</span>
-          <div><p class="muted">Education loan</p><h2 id="loan-name">Sarah</h2></div>
-        </div>
-        <div class="funding">
-          <div class="funding-total"><strong id="funded">CHF 0</strong><span id="target">of CHF 20,000</span></div>
-          <span id="percent" class="percent">0%</span>
-        </div>
-        <progress id="progress" max="20000" value="0" aria-label="Confirmed loan funding"></progress>
-        <div class="funding-meta"><span id="investors">0 investors</span><span id="seeded" hidden></span></div>
-        <div id="action-panel" class="action-panel">
-          <p id="message" role="status">Connecting to the live session…</p>
-          <div id="matching" hidden>
-            <p class="eyebrow">Simulated AI matching</p>
-            <p id="recommendation"><span class="spinner" aria-hidden="true"></span> Reviewing the loan opportunity…</p>
-          </div>
-          <div id="guardian" hidden>
-            <p class="eyebrow">Simulated Guardian Rail</p>
-            <ol class="checks" id="checks">
-              <li>Investor eligibility</li><li>Wallet balance and loan capacity</li><li>Human approval required</li>
-            </ol>
-          </div>
-          <form id="quote" hidden>
-            <label for="amount">Contribution in CHF-D</label>
-            <input id="amount" name="amount" type="number" min="1" step="1" inputmode="numeric" required>
-            <p class="muted">You receive 1 loan participation unit per CHF-D contributed.</p>
-          </form>
-          <button id="action" class="primary" type="button" hidden>Find my match</button>
-          <div id="transaction" class="transaction" hidden>
-            <span id="transaction-label"></span>
-            <code id="transaction-hash"></code>
-            <a id="receipt" class="receipt" target="_blank" rel="noopener noreferrer" hidden>View on Arbiscan ↗</a>
-          </div>
-        </div>
-      </section>
       <section class="card wallet" aria-labelledby="wallet-title">
         <h2 id="wallet-title">Your demo wallet</h2>
         <div class="wallet-cash"><span>Available digital cash</span><strong id="balance">—</strong></div>
@@ -69,8 +33,45 @@
         </div>
         <p id="wallet-note" class="muted">Your wallet opens automatically from the event link.</p>
         <code id="wallet-address" hidden></code>
+        <div class="action-panel">
+          <button id="search" class="primary" type="button" disabled>Search for matching loans</button>
+          <p id="matching" role="status" hidden><span class="spinner" aria-hidden="true"></span> Searching for matching loans…</p>
+          <p id="message" role="status">Connecting to the live session…</p>
+        </div>
       </section>
-      <section class="card activity" aria-labelledby="activity-title">
+      <section class="card loan" id="loan" aria-labelledby="loan-name" hidden>
+        <div class="loan-heading">
+          <span class="loan-icon" aria-hidden="true">↗</span>
+          <div class="loan-title"><p class="eyebrow">Recommended for you</p><h2 id="loan-name"><button id="select-loan" type="button">Sarah’s education loan <span aria-hidden="true">›</span></button><span id="selected-loan" hidden>Sarah’s education loan</span></h2></div>
+        </div>
+        <div class="funding">
+          <div class="funding-total"><strong id="funded">CHF 0</strong><span id="target">of CHF 20,000</span></div>
+          <span id="percent" class="percent">0%</span>
+        </div>
+        <progress id="progress" max="20000" value="0" aria-label="Confirmed loan funding"></progress>
+        <div class="funding-meta"><span id="investors">0 investors</span><span id="seeded" hidden></span></div>
+        <div id="action-panel" class="action-panel">
+          <div id="guardian" hidden>
+            <p class="eyebrow">Simulated Guardian Rail</p>
+            <ol class="checks" id="checks">
+              <li>Investor eligibility</li><li>Wallet balance and loan capacity</li><li>Human approval required</li>
+            </ol>
+          </div>
+          <form id="quote" hidden>
+            <label for="amount">Contribution in CHF-D</label>
+            <input id="amount" name="amount" type="number" min="1" step="1" inputmode="numeric" required>
+            <p class="muted" id="contribution-limit"></p>
+            <p class="quote-share" id="contribution-share"></p>
+          </form>
+          <button id="action" class="primary" type="button" hidden>Confirm investment</button>
+          <div id="transaction" class="transaction" hidden>
+            <span id="transaction-label"></span>
+            <code id="transaction-hash"></code>
+            <a id="receipt" class="receipt" target="_blank" rel="noopener noreferrer" hidden>View on Arbiscan ↗</a>
+          </div>
+        </div>
+      </section>
+      <section class="card activity" id="activity" aria-labelledby="activity-title" hidden>
         <h2 id="activity-title">Blockchain activity</h2>
         <p class="muted">Confirmed contributions on <span class="network-name">Arbitrum Sepolia</span></p>
         <div class="chain-window"><div class="chain" id="chain" aria-hidden="true"></div></div>
@@ -78,15 +79,17 @@
         <ol class="feed" id="feed"></ol>
       </section>
     </div>
-    <section class="celebration card" id="celebration" hidden tabindex="-1">
+    <dialog class="celebration card" id="celebration" hidden aria-labelledby="celebration-title">
       <p class="eyebrow">100% funded</p>
-      <h2>Together, you funded Sarah's future.</h2>
+      <h2 id="celebration-title">Sarah can start university!</h2>
+      <p>Together, you funded Sarah’s future.</p>
       <div class="future-art" aria-label="Sarah celebrating and later graduating">
         <img src="./sarah-celebrating.webp" alt="Illustration of Sarah celebrating her education funding" width="640" height="640">
         <img src="./sarah-graduating.webp" alt="Illustration of Sarah graduating from EPFL" width="640" height="640">
       </div>
       <p class="muted">An illustrative future outcome · Sarah graduates from EPFL</p>
-    </section>
+      <button id="dismiss-celebration" class="primary" type="button">Back to the demo</button>
+    </dialog>
   </main>
 </body>
 </html>

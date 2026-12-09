@@ -17,8 +17,9 @@ import time
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from starlette.datastructures import Headers, MutableHeaders
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 from requests import Session as HttpSession
 from web3 import Web3
@@ -223,11 +224,14 @@ class Chain:
 
 
 class Runtime:
-    def __init__(self, chain, database, admin_secret):
+    def __init__(self, chain, database, admin_secret, max_contribution=None):
         if not SECRET.fullmatch(admin_secret):
             raise ValueError("AUDIENCE_ADMIN_TOKEN must be 32 random bytes in lowercase hex")
+        if max_contribution is not None and not 1 <= max_contribution <= 100_000:
+            raise ValueError("AUDIENCE_MAX_CONTRIBUTION must be between 1 and 100000")
         self.admin = digest(admin_secret)
         self.chain = chain
+        self.max_contribution = max_contribution
         self.lock = threading.RLock()
         self.db = sqlite3.connect(database, check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
@@ -309,6 +313,7 @@ class Runtime:
                 "SELECT 1 FROM jobs WHERE kind='open' AND status IN ('queued','pending')"
             ).fetchone()
             result["session"] = {**session, "available": max(0, session["target"] - session["funded"] - outstanding),
+                                 "maxContribution": min(session["allocation"], self.max_contribution or session["allocation"]),
                                  "closing": bool(rotation), "expired": session["deadline"] <= time.time()}
             result["ledger"] = snapshot.ledger
             if ledger != snapshot.ledger:
@@ -374,6 +379,8 @@ class Runtime:
                 raise HTTPException(409, "This wallet has reached its retry limit.")
             if body.amount > balance[0]:
                 raise HTTPException(422, "The contribution exceeds your demo wallet balance.")
+            if self.max_contribution is not None and body.amount > self.max_contribution:
+                raise HTTPException(422, f"The session limit is {self.max_contribution} CHF-D per investor.")
             if session["deadline"] <= time.time() or self.db.execute(
                 "SELECT 1 FROM jobs WHERE kind='open' AND status IN ('queued','pending')"
             ).fetchone():
@@ -393,8 +400,9 @@ class Runtime:
             raise HTTPException(422, "The public audience loan target is CHF 20,000.")
         if body.seeded >= body.target or body.allocation > body.target:
             raise HTTPException(422, "Seed funding must be below the target. Wallets cannot exceed the target.")
-        if body.target - body.seeded > 200 * body.allocation:
-            raise HTTPException(422, "Set a balance that lets 200 visitors reach the target.")
+        contribution = min(body.allocation, self.max_contribution or body.allocation)
+        if body.target - body.seeded > 200 * contribution:
+            raise HTTPException(422, "Set a balance and contribution limit that let 200 visitors reach the target.")
         settings = json.dumps([body.target, body.allocation, body.seeded])
         invitation = digest(body.invite)
         with self.write():
@@ -674,8 +682,16 @@ def application():
     chain = Chain(os.environ["AUDIENCE_RPC"], json.loads(Path(os.environ["AUDIENCE_DEPLOYMENT"]).read_text()),
                   json.loads(Path(os.environ["AUDIENCE_ARTIFACT"]).read_text()), server_secret("AUDIENCE_RELAYER_KEY"),
                   os.getenv("AUDIENCE_LOCAL") == "1")
-    runtime = Runtime(chain, db, server_secret("AUDIENCE_ADMIN_TOKEN"))
+    maximum = os.getenv("AUDIENCE_MAX_CONTRIBUTION")
+    runtime = Runtime(chain, db, server_secret("AUDIENCE_ADMIN_TOKEN"), int(maximum) if maximum else None)
     origins = os.environ["AUDIENCE_ORIGINS"].split(",")
     app = create_app(runtime, origins)
+    if web_root := os.getenv("AUDIENCE_WEB_ROOT"):
+        app.mount("/projects/AgentConnect", StaticFiles(directory=web_root, html=True), name="agentconnect")
+
+        @app.get("/")
+        async def home():
+            return RedirectResponse("/projects/AgentConnect/demo/")
+
     app.state.process_lock = lock
     return app

@@ -142,3 +142,20 @@ input{width:100%;min-height:44px;border:1px solid #d2cbc2;border-radius:9px;padd
 .cash-updated{animation:balance-reveal .5s .55s both}
 .tokens-updated{animation:balance-reveal .5s 1.15s both}
 @keyframes balance-reveal{0%{opacity:.25;transform:translateY(3px)}65%{opacity:1;color:#67bb8a}100%{opacity:1;transform:none}}
+
+.audience .wallet .action-panel{border-top:0;margin-top:6px;padding-top:6px}
+#message:empty{display:none}
+.loan .action-panel:not(:has(> :not([hidden]))){display:none}
+.loan-title{min-width:0}
+#select-loan{font:inherit;font-weight:inherit;letter-spacing:inherit;text-align:left;color:var(--ink);border:0;background:none;padding:0;cursor:pointer;min-height:44px}
+#select-loan span{color:var(--dark-red);margin-left:4px}
+#select-loan:disabled{opacity:.65;cursor:default}
+.quote-share{font-size:14px;color:var(--green);font-weight:650;margin-top:5px}
+.percent{color:var(--green)}
+progress::-webkit-progress-value{background:var(--green)}
+progress::-moz-progress-bar{background:var(--green)}
+dialog.celebration{margin:auto;width:min(92vw,510px);max-height:calc(100dvh - 24px);overflow:auto}
+dialog.celebration::backdrop{background:#1119;backdrop-filter:blur(3px)}
+.celebration > h2 + p{margin:0 0 12px}
+#dismiss-celebration{margin-top:14px}
+@media(min-width:720px){.audience .wallet{grid-column:1;grid-row:1}.audience .loan{grid-column:1;grid-row:2}.audience .activity{grid-column:2;grid-row:1/span 2}}

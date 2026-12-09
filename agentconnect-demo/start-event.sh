@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=$(cd -- "$(dirname -- "$0")/.." && pwd)
+state=${AUDIENCE_STATE_DIR:-"$HOME/.local/state/agentconnect-audience"}
+uvicorn=${AUDIENCE_UVICORN:-"$HOME/ubs-digital-assets/.venv/bin/uvicorn"}
+tunnel=${AUDIENCE_CLOUDFLARED:-"$state/cloudflared"}
+
+if [[ ! -r "$state/backend.env" || ! -x "$uvicorn" || ! -x "$tunnel" ]]; then
+    printf 'The event needs backend.env and cloudflared in %s, and uvicorn at %s.\n' "$state" "$uvicorn" >&2
+    exit 1
+fi
+
+if ! systemctl --user is-active --quiet agentconnect-audience-api; then
+    systemd-run --user --unit=agentconnect-audience-api --working-directory="$root/agentconnect-demo" \
+        --property="EnvironmentFile=$state/backend.env" --property=Restart=on-failure --property=UMask=0077 \
+        --setenv="AUDIENCE_WEB_ROOT=$root/projects/AgentConnect" \
+        --setenv="AUDIENCE_MAX_CONTRIBUTION=${AUDIENCE_MAX_CONTRIBUTION:-400}" \
+        "$uvicorn" service:application --factory --host 127.0.0.1 --port 8087 --no-access-log
+fi
+
+if ! systemctl --user is-active --quiet agentconnect-audience-tunnel; then
+    systemd-run --user --unit=agentconnect-audience-tunnel \
+        "$tunnel" tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:8087
+fi
+
+resolve=()
+previous_url=
+for attempt in {1..40}; do
+    invocation=$(systemctl --user show agentconnect-audience-tunnel --property=InvocationID --value)
+    if [[ -n "$invocation" ]]; then
+        url=$(journalctl --user "_SYSTEMD_INVOCATION_ID=$invocation" --quiet --no-pager -o cat |
+            sed -nE 's/.*(https:\/\/[a-z0-9-]+\.trycloudflare\.com).*/\1/p' | tail -1)
+        if [[ -n "$url" && "$url" != "$previous_url" ]]; then
+            previous_url=$url
+            host=${url#https://}
+            resolve=()
+            # WSL can cache the negative answer for a just-created tunnel.
+            if ! getent ahostsv4 "$host" >/dev/null; then
+                ip=$(curl -fsS --max-time 4 "https://dns.google/resolve?name=$host&type=A" |
+                    python3 -c 'import json, sys; print(next((a["data"] for a in json.load(sys.stdin).get("Answer", []) if a["type"] == 1), ""))' || true)
+                if [[ -n "$ip" ]]; then resolve=(--resolve "$host:443:$ip"); fi
+            fi
+        fi
+        if [[ -n "$url" ]] && curl "${resolve[@]}" -fsS --max-time 3 "$url/v1/state" 2>/dev/null |
+                python3 -c 'import json, sys; s=json.load(sys.stdin); sys.exit(not (s.get("online") and s.get("chainId") == 421614))' 2>/dev/null &&
+                curl "${resolve[@]}" -fsS --max-time 3 "$url/projects/AgentConnect/demo/" >/dev/null 2>&1; then
+            route="$url/projects/AgentConnect/demo"
+            printf 'Presenter  %s/presenter/\nAudience   %s/\n' "$route" "$route"
+            printf 'Open a fresh session in the presenter and share the audience invitation.\n'
+            exit 0
+        fi
+    fi
+    sleep 1
+done
+
+printf 'The demo did not become ready. Check these logs:\n' >&2
+printf 'journalctl --user -u agentconnect-audience-api -u agentconnect-audience-tunnel -n 35\n' >&2
+exit 1

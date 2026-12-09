@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fbfaf8">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://hash-internet-attributes-sixth.trycloudflare.com http://127.0.0.1:8088 http://localhost:8088; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://ralph-benchmark-police-applicant.trycloudflare.com http://127.0.0.1:8088 http://localhost:8088; base-uri 'none'; object-src 'none'; form-action 'none'">
   <meta name="robots" content="noindex,nofollow">
   <title>AgentConnect | Presenter</title>
-  <link rel="stylesheet" href="../demo.css">
-  <script type="module" src="./presenter.js?v=sepolia1"></script>
+  <link rel="stylesheet" href="../demo.css?v=wallet-first">
+  <script type="module" src="./presenter.js?v=wallet-first"></script>
 </head>
 <body class="presenter">
   <header class="topbar">
@@ -32,7 +32,7 @@
       <form id="new-session">
         <div class="fields">
           <div><label for="goal">Funding target · CHF</label><input id="goal" type="number" value="20000" min="1" max="100000" required></div>
-          <div><label for="allocation">Per wallet · CHF-D</label><input id="allocation" type="number" value="100" min="1" max="100000" required></div>
+          <div><label for="allocation">Per wallet · CHF-D</label><input id="allocation" type="number" value="2000" min="1" max="100000" required></div>
           <div><label for="seed-funding">Pre-seeded · CHF-D</label><input id="seed-funding" type="number" value="0" min="0" max="99999" required></div>
         </div>
         <button id="open-session" class="primary">Start a new on-chain loan</button>
@@ -58,15 +58,17 @@
           <ol class="feed" id="feed"></ol>
         </section>
       </div>
-      <section class="celebration card" id="celebration" hidden tabindex="-1">
+      <dialog class="celebration card" id="celebration" hidden aria-labelledby="celebration-title">
         <p class="eyebrow">100% funded</p>
-        <h2>Together, you funded Sarah's future.</h2>
+        <h2 id="celebration-title">Sarah can start university!</h2>
+        <p>Together, you funded Sarah’s future.</p>
         <div class="future-art" aria-label="Sarah celebrating and later graduating">
           <img src="../sarah-celebrating.webp" alt="Illustration of Sarah celebrating her education funding" width="640" height="640">
           <img src="../sarah-graduating.webp" alt="Illustration of Sarah graduating from EPFL" width="640" height="640">
         </div>
         <p class="muted">An illustrative future outcome · Sarah graduates from EPFL</p>
-      </section>
+        <button id="dismiss-celebration" class="primary" type="button">Back to the demo</button>
+      </dialog>
     </div>
   </main>
 </body>

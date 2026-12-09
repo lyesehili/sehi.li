@@ -164,6 +164,16 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.runtime.state(digest(key), "")["wallet"]["tokens"], 100)
         self.assertEqual(self.runtime.state(None, "")["session"]["funded"], 100)
 
+    async def test_contribution_limit_is_distinct_from_wallet_balance(self):
+        self.runtime.max_contribution = 400
+        key = secrets.token_hex(32)
+        wallet = await self.join(key)
+        self.chain.next.balances[wallet["address"]] = (2_000, 0)
+        self.chain.next.session["allocation"] = 2_000
+        self.assertEqual((await self.call("/v1/state", key))["session"]["maxContribution"], 400)
+        await self.call("/v1/invest", key, self.order(401), 422)
+        await self.call("/v1/invest", key, self.order(400), 202)
+
     async def test_access_limits_and_cross_origin(self):
         key = secrets.token_hex(32)
         await self.call("/v1/presenter", key, expected=401)

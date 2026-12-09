@@ -2,6 +2,40 @@
 
 The static site keeps its existing GitHub Pages setup. `/projects/AgentConnect/animation/` serves a byte-for-byte copy of `Agent_Connect_Slides.html`. To update the route with a future deck, copy the replacement file to `projects/AgentConnect/animation/index.html` verbatim. The audience dashboard is at `/projects/AgentConnect/demo/` and the protected presenter interface is at `/projects/AgentConnect/demo/presenter/`.
 
+## Start the presentation from this computer
+
+From the website repository in WSL, run:
+
+```sh
+./agentconnect-demo/start-event.sh
+```
+
+Open the printed **Presenter** URL, sign in with the token in
+`~/.local/state/agentconnect-audience/presenter.token`, and start a fresh
+loan. Share the presenter-generated **audience invitation** with the room.
+The tunnel serves both the frontend and the backend, so a new URL needs
+no website republish. Keep the computer awake and connected until the demo
+ends.
+
+Each phone gets CHF-D 2,000 by default. The event cap is CHF-D 400 per
+investor, equivalent to 2% of Sarah's CHF 20,000 loan. Fifty full
+contributions reach 100% with zero seed. Guests can invest less, so seed
+the difference if you expect fewer than 50 full contributions. For example,
+a labeled CHF-D 2,000 seed leaves CHF-D 18,000 for 45 full contributions.
+Have everyone open the invitation before the purchase cue so their test
+wallets can be funded in the background.
+
+The phone shows the wallet first. **Search for matching loans** reveals
+Sarah. Select her loan, check the token amount and loan share, and confirm.
+Both views animate the confirmed contributions in the green progress bar
+and shared blockchain feed. At 100%, the celebration opens as a dialog.
+
+The starter uses the funded Sepolia deployment and private configuration
+already in `~/.local/state/agentconnect-audience/`. Each session accepts
+contributions for six hours. GitHub Pages serves the static frontend and
+animation. The quick-tunnel link printed by the starter is the event link
+base to use when hosting the backend from this computer.
+
 ## How funding works
 
 - The presenter opens Sarah's loan on-chain, selects the target, per-wallet CHF-D allocation and optional on-chain seed, and distributes the link shown by the presenter view. The link carries a high-entropy invitation in a URL fragment, which the audience app removes from the address bar on arrival. Direct visitors can watch without claiming a wallet. Both views poll a cached confirmed ledger, animate new entries in the shared chain, and schedule the celebration from one timestamp published after funding is confirmed.

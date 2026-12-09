@@ -1,4 +1,4 @@
-import {api, el, format, isSepolia, pause, randomHex, renderEvents, renderLoan, transactionLink} from "./shared.js?v=sepolia1";
+import {api, el, format, isSepolia, pause, randomHex, renderEvents, renderLoan, transactionLink} from "./shared.js?v=wallet-first";
 
 const walletKey = "agentconnect-audience-wallet-v1";
 const inviteKey = "agentconnect-audience-invite-v1";
@@ -40,15 +40,30 @@ try { purchaseRequest = JSON.parse(store.get(purchaseKey)); } catch {}
 
 const action = el("action");
 const amountField = el("amount");
+const search = el("search");
+const selectLoan = el("select-loan");
+const shareFormat = new Intl.NumberFormat("en-CH", {style: "percent", maximumFractionDigits: 3});
 const checks = [...el("checks").children];
-amountField.addEventListener("input", () => { formTouched = true; });
+amountField.addEventListener("input", () => {
+  formTouched = true;
+  renderShare();
+});
+
+function renderShare() {
+  const amount = amountField.valueAsNumber;
+  const valid = amountField.validity.valid && Number.isInteger(amount) && amount > 0;
+  const {wallet, session} = state;
+  el("contribution-share").textContent = valid
+    ? `${format(amount)} tokens · ${shareFormat.format(amount / session.target)} of the loan · ${shareFormat.format(amount / wallet.balance)} of your wallet`
+    : "";
+}
 
 function show(text) {
   if (el("message").textContent !== text) el("message").textContent = text;
 }
 
 function available() {
-  return Math.min(state.session.available, state.wallet.balance ?? 0);
+  return Math.min(state.session.available, state.session.maxContribution ?? Infinity, state.wallet.balance ?? 0);
 }
 
 function render() {
@@ -63,6 +78,9 @@ function render() {
   const failed = purchase?.status === "failed";
   const txHash = (confirmed || pending || failed) && purchase?.hash;
   const receipt = txHash && isSepolia(state) && transactionLink(txHash);
+  const revealed = ["result", "guardian", "quote"].includes(stage) || pending || confirmed || failed;
+  el("loan").hidden = !revealed;
+  el("activity").hidden = !revealed;
   const closed = !session || session.expired || session.closing || session.target === session.funded;
   const revealSettlement = confirmed && successKey !== purchase.hash;
   el("balance").textContent = wallet?.provisioned ? format(wallet.balance) + " CHF-D" : "—";
@@ -72,27 +90,36 @@ function render() {
   el("wallet-note").textContent = wallet?.provisioned
     ? "Test wallet · Confirmed on-chain balances"
     : "Your wallet opens automatically from the event link.";
-  el("transaction").hidden = !txHash;
-  el("transaction-label").textContent = confirmed ? "✓ Confirmed on-chain" : failed ? "Transaction reverted" : "Awaiting confirmation";
+  el("transaction").hidden = !txHash && !pending && !sending;
+  el("transaction-label").textContent = confirmed ? "✓ Confirmed on-chain" : failed ? "Transaction reverted" : txHash ? "Awaiting confirmation" : "Queued for submission";
   el("transaction-hash").textContent = txHash || "";
   el("receipt").hidden = !receipt;
   if (receipt) el("receipt").href = receipt;
   if (!confirmed) el("settlement").hidden = true;
 
-  el("matching").hidden = stage === "idle" || pending || confirmed;
+  el("matching").hidden = stage !== "matching";
+  search.hidden = stage !== "idle" || revealed;
+  search.disabled = !session || !online || !invite || session.expired || session.closing;
+  selectLoan.hidden = stage !== "result";
+  selectLoan.disabled = !wallet?.provisioned || closed || !online;
+  el("selected-loan").hidden = !selectLoan.hidden;
   el("guardian").hidden = stage !== "guardian" && stage !== "quote";
   const quote = stage === "quote" && !confirmed && !pending;
   el("quote").hidden = !quote;
   const limit = wallet && session ? available() : 0;
   amountField.max = String(limit);
-  if (quote && !formTouched) amountField.value = limit > 0 ? String(limit) : "";
+  if (quote) {
+    if (!formTouched) amountField.value = limit > 0 ? String(limit) : "";
+    el("contribution-limit").textContent = `Available to invest · up to ${format(limit)} CHF-D`;
+    renderShare();
+  }
 
-  action.hidden = !wallet?.provisioned || pending || confirmed || closed || stage === "matching" || stage === "guardian";
-  action.disabled = sending || !online || limit <= 0;
-  action.textContent = quote ? "Confirm investment" : "Find my match";
-  el("action-panel").classList.toggle("confirmed", confirmed);
+  action.hidden = (!quote && !failed) || pending || confirmed || closed;
+  action.disabled = sending || !online || closed || limit <= 0;
+  action.textContent = failed && !quote ? "Try again" : "Confirm investment";
+  el("message").classList.toggle("receipt", confirmed);
   if (confirmed) {
-    show(`✓ Investment confirmed · ${format(wallet.tokens)} participation units received.`);
+    show(`✓ Investment confirmed · ${format(wallet.tokens)} tokens · ${shareFormat.format(wallet.tokens / session.target)} of the loan.`);
     if (revealSettlement) {
       successKey = purchase.hash;
       el("action-panel").classList.add("success");
@@ -130,10 +157,10 @@ function render() {
     show("The investment did not complete. Your demo balance is available for retry.");
   } else if (!limit) {
     show("The remaining funding is reserved by pending contributions.");
-  } else if (quote) {
-    show("Review your contribution. Confirm to submit an on-chain testnet transaction.");
+  } else if (stage === "result") {
+    show("Select the loan to invest.");
   } else {
-    show("Find a loan for your demo investment.");
+    show("");
   }
 }
 
@@ -155,29 +182,27 @@ function useState(next) {
   render();
 }
 
-function resetSteps() {
-  const text = document.createTextNode(" Reviewing the loan opportunity…");
-  const spinner = document.createElement("span");
-  spinner.className = "spinner";
-  spinner.setAttribute("aria-hidden", "true");
-  el("recommendation").replaceChildren(spinner, text);
-  checks.forEach(check => check.classList.remove("passed"));
+async function match() {
+  const thisFlow = ++flow;
+  message = "";
+  stage = "matching";
+  render();
+  await pause(380);
+  if (thisFlow !== flow) return;
+  stage = "result";
+  render();
+  selectLoan.focus({preventScroll: true});
 }
 
-async function match() {
+async function select() {
   const thisFlow = ++flow;
   formTouched = false;
   message = "";
-  stage = "matching";
-  resetSteps();
-  render();
-  await pause(750);
-  if (thisFlow !== flow) return;
-  el("recommendation").textContent = "Recommended · Sarah’s education loan";
+  checks.forEach(check => check.classList.remove("passed"));
   stage = "guardian";
   render();
   for (const check of checks) {
-    await pause(260);
+    await pause(130);
     if (thisFlow !== flow) return;
     check.classList.add("passed");
   }
@@ -221,9 +246,12 @@ async function confirm() {
   }
 }
 
+search.addEventListener("click", () => void match());
+selectLoan.addEventListener("click", () => void select());
+el("dismiss-celebration").addEventListener("click", () => el("celebration").close());
 action.addEventListener("click", () => {
   if (stage === "quote") void confirm();
-  else void match();
+  else void select();
 });
 el("quote").addEventListener("submit", event => { event.preventDefault(); if (!action.disabled) void confirm(); });
 

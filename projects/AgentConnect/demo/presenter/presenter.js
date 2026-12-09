@@ -1,4 +1,4 @@
-import {api, el, randomHex, renderEvents, renderLoan} from "../shared.js?v=sepolia1";
+import {api, el, randomHex, renderEvents, renderLoan} from "../shared.js?v=wallet-first";
 
 let admin;
 let ledger = "";
@@ -9,6 +9,7 @@ let newEvent;
 let draft;
 const inviteKey = "agentconnect-current-invite";
 const status = el("session-status");
+el("dismiss-celebration").addEventListener("click", () => el("celebration").close());
 try { newEvent = JSON.parse(sessionStorage.getItem(inviteKey)); } catch {}
 
 el("signin").addEventListener("submit", async event => {

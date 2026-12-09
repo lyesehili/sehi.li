@@ -1,4 +1,4 @@
-import {apiBase} from "./config.js?v=sepolia1";
+import {apiBase} from "./config.js?v=wallet-first";
 
 export const number = new Intl.NumberFormat("en-CH");
 export const format = amount => number.format(amount).replaceAll("’", ",").replaceAll("'", ",");
@@ -60,6 +60,7 @@ export function renderLoan(state) {
   if (!complete || celebrationSession !== session.id) {
     clearTimeout(revealTimer);
     revealTimer = undefined;
+    if (celebration.open) celebration.close();
     celebration.hidden = true;
     celebrationSession = session.id;
   }
@@ -68,8 +69,8 @@ export function renderLoan(state) {
       revealTimer = undefined;
       celebration.hidden = false;
       celebrate(celebration);
-      celebration.focus({preventScroll: true});
-      celebration.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
+      if (celebration.showModal) celebration.showModal();
+      else celebration.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"});
     };
     const delay = (session.celebrateAt - state.serverTime) * 1000;
     if (delay > 0) revealTimer = setTimeout(reveal, delay);
