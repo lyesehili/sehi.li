@@ -164,6 +164,16 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.runtime.state(digest(key), "")["wallet"]["tokens"], 100)
         self.assertEqual(self.runtime.state(None, "")["session"]["funded"], 100)
 
+    async def test_public_entry_creates_a_wallet_without_an_invitation(self):
+        key = secrets.token_hex(32)
+        body = {"session": self.session}
+        await self.call("/v1/wallet", key, body, 401)
+        self.runtime.public_entry = True
+        address = await self.call("/v1/wallet", key, body)
+        self.assertEqual(address, await self.call("/v1/wallet", key, body))
+        self.assertTrue((await self.call("/v1/state", key))["publicEntry"])
+        self.assertEqual(address["address"], (await self.call("/v1/state", key))["wallet"]["address"])
+
     async def test_contribution_limit_is_distinct_from_wallet_balance(self):
         self.runtime.max_contribution = 400
         key = secrets.token_hex(32)

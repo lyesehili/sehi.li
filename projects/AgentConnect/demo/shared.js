@@ -1,4 +1,4 @@
-import {apiBase} from "./config.js?v=wallet-first";
+import {getApiBase, forgetApiBase} from "./config.js?v=same-page";
 
 export const number = new Intl.NumberFormat("en-CH");
 export const format = amount => number.format(amount).replaceAll("’", ",").replaceAll("'", ",");
@@ -15,10 +15,18 @@ export async function api(path, token, body) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 6500);
   try {
-    const response = await fetch(apiBase + path, {
-      method: body ? "POST" : "GET", headers, credentials: "omit", referrerPolicy: "no-referrer",
-      body: body && JSON.stringify(body), signal: controller.signal,
-    });
+    const base = await getApiBase(controller.signal);
+    let response;
+    try {
+      response = await fetch(base + path, {
+        method: body ? "POST" : "GET", headers, credentials: "omit", referrerPolicy: "no-referrer", redirect: "error",
+        body: body && JSON.stringify(body), signal: controller.signal,
+      });
+    } catch (error) {
+      forgetApiBase();
+      throw error;
+    }
+    if ([502, 503, 504, 530].includes(response.status)) forgetApiBase();
     if (!response.ok) {
       const {detail} = await response.json().catch(() => ({}));
       throw Object.assign(new Error(typeof detail === "string" ? detail : "The demo service is unavailable."), {

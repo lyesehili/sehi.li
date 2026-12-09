@@ -224,7 +224,7 @@ class Chain:
 
 
 class Runtime:
-    def __init__(self, chain, database, admin_secret, max_contribution=None):
+    def __init__(self, chain, database, admin_secret, max_contribution=None, public_entry=False):
         if not SECRET.fullmatch(admin_secret):
             raise ValueError("AUDIENCE_ADMIN_TOKEN must be 32 random bytes in lowercase hex")
         if max_contribution is not None and not 1 <= max_contribution <= 100_000:
@@ -232,6 +232,7 @@ class Runtime:
         self.admin = digest(admin_secret)
         self.chain = chain
         self.max_contribution = max_contribution
+        self.public_entry = public_entry
         self.lock = threading.RLock()
         self.db = sqlite3.connect(database, check_same_thread=False, isolation_level=None)
         self.db.row_factory = sqlite3.Row
@@ -301,7 +302,7 @@ class Runtime:
             snapshot = self.chain.snapshot
             session = snapshot.session if snapshot else None
             result = {"chainId": self.chain.chain_id, "session": None, "online": self.fresh(), "serverTime": time.time(),
-                      "wallet": None, "events": [], "ledger": ""}
+                      "wallet": None, "events": [], "ledger": "", "publicEntry": self.public_entry}
             if not session:
                 return result
             sid = session["id"]
@@ -344,7 +345,7 @@ class Runtime:
             if wallet:
                 return {"address": wallet["address"]}
             invite = self.db.execute("SELECT secret FROM invitations WHERE session=?", (body.session,)).fetchone()
-            if not invite or not verify(body.invite, invite[0]):
+            if not invite or (not (self.public_entry and body.invite is None) and not verify(body.invite, invite[0])):
                 raise unauthorized()
             if session["funded"] == session["target"] or time.time() >= session["deadline"]:
                 raise HTTPException(409, "This session has closed.")
@@ -683,7 +684,8 @@ def application():
                   json.loads(Path(os.environ["AUDIENCE_ARTIFACT"]).read_text()), server_secret("AUDIENCE_RELAYER_KEY"),
                   os.getenv("AUDIENCE_LOCAL") == "1")
     maximum = os.getenv("AUDIENCE_MAX_CONTRIBUTION")
-    runtime = Runtime(chain, db, server_secret("AUDIENCE_ADMIN_TOKEN"), int(maximum) if maximum else None)
+    runtime = Runtime(chain, db, server_secret("AUDIENCE_ADMIN_TOKEN"), int(maximum) if maximum else None,
+                      public_entry=os.getenv("AUDIENCE_OPEN_ENTRY", "1") == "1")
     origins = os.environ["AUDIENCE_ORIGINS"].split(",")
     app = create_app(runtime, origins)
     if web_root := os.getenv("AUDIENCE_WEB_ROOT"):

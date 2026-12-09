@@ -10,21 +10,22 @@ From the website repository in WSL, run:
 ./agentconnect-demo/start-event.sh
 ```
 
-Open the printed **Presenter** URL, sign in with the token in
-`~/.local/state/agentconnect-audience/presenter.token`, and start a fresh
-loan. Share the presenter-generated **audience invitation** with the room.
-The tunnel serves both the frontend and the backend, so a new URL needs
-no website republish. Keep the computer awake and connected until the demo
-ends. If you relaunch the tunnel, share the new links printed by the
-starter. Update the Pages frontend endpoint only if you want the
-`sehi.li` demo route to use that new tunnel too.
+Open the printed [presenter page](https://sehi.li/projects/AgentConnect/demo/presenter/),
+sign in with the token in `~/.local/state/agentconnect-audience/presenter.token`,
+and start a fresh loan. Guests use [the demo page](https://sehi.li/projects/AgentConnect/demo/)
+shown on the slides. It creates their wallets automatically once the session opens.
+Keep the computer awake and connected until the demo ends.
+
+The starter uses the GitHub CLI login on this computer to update
+`event-endpoint.json` on the website when the tunnel changes. It waits for
+Pages to serve that address before printing the same presenter and demo links.
 
 Each phone gets CHF-D 2,000 by default. The event cap is CHF-D 400 per
 investor, equivalent to 2% of Sarah's CHF 20,000 loan. Fifty full
 contributions reach 100% with zero seed. Guests can invest less, so seed
 the difference if you expect fewer than 50 full contributions. For example,
 a labeled CHF-D 2,000 seed leaves CHF-D 18,000 for 45 full contributions.
-Have everyone open the invitation before the purchase cue so their test
+Have everyone open the demo page before the purchase cue so their test
 wallets can be funded in the background.
 
 The phone shows the wallet first. **Search for matching loans** reveals
@@ -35,16 +36,15 @@ and shared blockchain feed. At 100%, the celebration opens as a dialog.
 The starter uses the funded Sepolia deployment and private configuration
 already in `~/.local/state/agentconnect-audience/`. Each session accepts
 contributions for six hours. GitHub Pages serves the static frontend and
-animation. The quick-tunnel link printed by the starter is the event link
-base to use when hosting the backend from this computer.
+animation. The demo sends its API requests to the tunnel in the background.
 
 ## How funding works
 
-- The presenter opens Sarah's loan on-chain, selects the target, per-wallet CHF-D allocation and optional on-chain seed, and distributes the link shown by the presenter view. The link carries a high-entropy invitation in a URL fragment, which the audience app removes from the address bar on arrival. Direct visitors can watch without claiming a wallet. Both views poll a cached confirmed ledger, animate new entries in the shared chain, and schedule the celebration from one timestamp published after funding is confirmed.
+- The presenter opens Sarah's loan on-chain, selects the per-wallet CHF-D allocation and optional on-chain seed, and invites guests to visit the demo page shown on the slides. The event server automatically provisions a wallet for each browser during the open session. Both views poll a cached confirmed ledger, animate new entries in the shared chain, and schedule the celebration from one timestamp published after funding is confirmed.
 - The demo uses the existing `DemoDeposit` ERC-20 and `LoanMarketplace` escrow, subscription, and ERC-1155 issuance. The build stages the original sources, compiler settings, and OpenZeppelin 5.4.0 from `~/ubs-digital-assets`. The implementation inspected was at prototype revision `fae7ac9abef5ac5d32de92d81d0474fe1395bb8f`. The prototype's deployed market has custody, investor roles, and its own liquidity. Its public dashboard does not allow audience writes. The audience controller deploys fresh instances and leaves the prototype deployment and backend untouched.
 - A browser-held random credential identifies one isolated smart wallet per session. On join the relayer deploys the wallet and mints its test cash in a confirmed provisioning transaction. The worker can provision up to ten wallets per transaction. The purchase remains disabled until the confirmed mint event reports the wallet’s real CHF-D balance. A separate purchase transaction transfers CHF-D into marketplace escrow and issues the participation tokens atomically. The confirmed purchase event records the ERC-20 and ERC-1155 balances read by the contract after settlement. The wallet and any unused test cash persist. There is one successful contribution per wallet and no withdrawal, transfer, secondary-trading or disbursement route. The AI match and Guardian Rail are labeled animations. The API and contracts independently enforce the actual subscription rules.
 - The presenter can seed a loan using a dedicated wallet. Seed proceeds count toward confirmed funding and appear as a separate contribution in the ledger. The audience investor count excludes that wallet. Rotation opens a new loan ID and blocks old sessions from accepting further contributions. The old on-chain escrow and token history remain intact. A session accepts contributions for six hours.
-- Audience requests have no ability to choose contracts, arbitrary calldata, token recipients or Ethereum amounts outside the agreed amount. There are 400 wallet slots per session, up to two attempts per wallet, and an on-chain cap on investor count, allocation and funding. The invitation is a bearer capability. Share it with the room when the session is ready. Shared links cannot distinguish different people or stop an invite holder from claiming multiple slots by clearing browser storage. The limits bound the cost of that behavior. The presenter token exists in server secrets and presenter tab memory.
+- Audience requests have no ability to choose contracts, arbitrary calldata, token recipients or Ethereum amounts outside the agreed amount. There are 400 wallet slots per session, up to two attempts per wallet, and an on-chain cap on investor count, allocation and funding. Audience access is open while the presenter’s session is active. A new browser profile can request another wallet, so the wallet limit bounds the cost of repeated provisioning. The presenter token exists in server secrets and presenter tab memory.
 - The backend uses a persistent SQLite nonce and signed-transaction journal. It reserves the funding amount before queuing a job, signs only to the demo contract, and journals signed data before broadcasting. An uncertain response gets checked by hash. Retries reuse the nonce and calldata, with limited fee replacement. The worker pipelines up to 12 outstanding transactions. Confirmed progress comes from the contract and indexed events at the same confirmed block. Confirmation defaults to two L2 blocks. This is an L2 demo confirmation threshold. Testnet state or sequencer outages may delay completion.
 
 ## Rehearse locally
@@ -136,9 +136,8 @@ The public audience and presenter pages use the dedicated audience controller
 The relayer and state live on the rehearsal WSL host, with its systemd user
 units `agentconnect-audience-api` and `agentconnect-audience-tunnel`.
 The HTTPS Cloudflare Quick Tunnel is temporary. Keep the host and tunnel
-running during the event. The starter prints fresh links after a tunnel restart. To connect the
-`sehi.li` routes to a replacement tunnel, update the frontend endpoint and
-both pages' `connect-src`, then republish through GitHub Pages.
+running during the event. Run the starter after a tunnel restart to publish
+the new endpoint for the original `sehi.li` routes.
 
 The hosted load run created 200 distinct wallets in 28 seconds. The burst of
 200 purchase requests reached confirmed funding in 220.55 seconds. The audit
@@ -154,7 +153,7 @@ catch up while queued purchases remain visible on individual phones.
 The private presenter token is on the rehearsal host at
 `~/.local/state/agentconnect-audience/presenter.token`. Use it only in the
 protected presenter view. For an event, start a fresh loan and share the
-generated event link when the presenter confirms the session is open.
+existing demo page when the presenter confirms the session is open.
 
 With the wallet-first interface and CHF-D 400 cap, a second hosted rehearsal
 funded the unseeded CHF 20,000 loan with exactly 50 contributions. All 50

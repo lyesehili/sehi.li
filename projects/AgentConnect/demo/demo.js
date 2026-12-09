@@ -1,4 +1,4 @@
-import {api, el, format, isSepolia, pause, randomHex, renderEvents, renderLoan, transactionLink} from "./shared.js?v=wallet-first";
+import {api, el, format, isSepolia, pause, randomHex, renderEvents, renderLoan, transactionLink} from "./shared.js?v=same-page";
 
 const walletKey = "agentconnect-audience-wallet-v1";
 const inviteKey = "agentconnect-audience-invite-v1";
@@ -89,7 +89,7 @@ function render() {
   el("wallet-address").textContent = wallet?.address || "";
   el("wallet-note").textContent = wallet?.provisioned
     ? "Test wallet · Confirmed on-chain balances"
-    : "Your wallet opens automatically from the event link.";
+    : "Your wallet opens automatically when the session starts.";
   el("transaction").hidden = !txHash && !pending && !sending;
   el("transaction-label").textContent = confirmed ? "✓ Confirmed on-chain" : failed ? "Transaction reverted" : txHash ? "Awaiting confirmation" : "Queued for submission";
   el("transaction-hash").textContent = txHash || "";
@@ -99,7 +99,7 @@ function render() {
 
   el("matching").hidden = stage !== "matching";
   search.hidden = stage !== "idle" || revealed;
-  search.disabled = !session || !online || !invite || session.expired || session.closing;
+  search.disabled = !session || !online || !(state.publicEntry || invite) || session.expired || session.closing;
   selectLoan.hidden = stage !== "result";
   selectLoan.disabled = !wallet?.provisioned || closed || !online;
   el("selected-loan").hidden = !selectLoan.hidden;
@@ -149,7 +149,7 @@ function render() {
   } else if (closed) {
     show("This session is closed for new investments.");
   } else if (!wallet) {
-    show(invite ? "Opening your demo wallet…" : "Watching live. Open the event link to participate.");
+    show(state.publicEntry || invite ? "Opening your demo wallet…" : "Open the event link to participate.");
   } else if (!wallet.provisioned) {
     show(wallet.provisionFailed ? "Wallet funding could not be confirmed. Ask the presenter for help."
       : "Funding your unique demo wallet on-chain…");
@@ -260,11 +260,11 @@ async function poll() {
     const next = await api("/v1/state?ledger=" + encodeURIComponent(ledger), token);
     useState(next);
     const session = next.session;
-    if (session && !session.expired && session.funded < session.target && invite && !next.wallet && next.online &&
+    if (session && !session.expired && !session.closing && session.funded < session.target && (next.publicEntry || invite) && !next.wallet && next.online &&
         !joined && Date.now() - lastJoin > 5000) {
       lastJoin = Date.now();
       try {
-        await api("/v1/wallet", token, {session: session.id, invite});
+        await api("/v1/wallet", token, {session: session.id, ...(next.publicEntry ? {} : {invite})});
         joined = true;
       } catch (error) {
         message = error.status ? error.message : "";

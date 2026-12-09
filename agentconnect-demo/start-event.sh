@@ -24,6 +24,37 @@ if ! systemctl --user is-active --quiet agentconnect-audience-tunnel; then
         "$tunnel" tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:8087
 fi
 
+publish_endpoint() {
+    local url=$1 file=https://sehi.li/projects/AgentConnect/demo/event-endpoint.json
+    local endpoint='repos/lyesehili/sehi.li/contents/projects/AgentConnect/demo/event-endpoint.json'
+    local record sha current content
+
+    current=$(curl -fsS --max-time 5 "$file?check=$(date +%s%N)" 2>/dev/null |
+        python3 -c 'import json, sys; print(json.load(sys.stdin)["api"])' 2>/dev/null || true)
+    [[ "$current" == "$url" ]] && return 0
+
+    record=$(gh api "$endpoint?ref=main")
+    read -r sha current < <(printf '%s' "$record" | python3 -c '
+import base64, json, sys
+record = json.load(sys.stdin)
+print(record["sha"], json.loads(base64.b64decode(record["content"]))["api"])
+')
+    if [[ "$current" != "$url" ]]; then
+        content=$(printf '{"api":"%s"}\n' "$url" | base64 -w0)
+        gh api --method PUT "$endpoint" -f branch=main -f sha="$sha" \
+            -f message='Update the AgentConnect event endpoint' -f content="$content" --silent
+    fi
+
+    for attempt in {1..25}; do
+        current=$(curl -fsS --max-time 4 "$file?check=$(date +%s%N)" 2>/dev/null |
+            python3 -c 'import json, sys; print(json.load(sys.stdin)["api"])' 2>/dev/null || true)
+        [[ "$current" == "$url" ]] && return 0
+        sleep 2
+    done
+    printf 'GitHub Pages has not published the new demo endpoint yet. Run this command again to check.\n' >&2
+    return 1
+}
+
 resolve=()
 previous_url=
 for attempt in {1..40}; do
@@ -47,9 +78,10 @@ for attempt in {1..40}; do
         if [[ -n "$url" ]] && curl "${resolve[@]}" -fsS --max-time 3 "$url/v1/state" 2>/dev/null |
                 python3 -c 'import json, sys; s=json.load(sys.stdin); sys.exit(not (s.get("online") and s.get("chainId") == 421614))' 2>/dev/null &&
                 curl "${resolve[@]}" -fsS --max-time 3 "$url/projects/AgentConnect/demo/" >/dev/null 2>&1; then
-            route="$url/projects/AgentConnect/demo"
+            publish_endpoint "$url"
+            route=https://sehi.li/projects/AgentConnect/demo
             printf 'Presenter  %s/presenter/\nAudience   %s/\n' "$route" "$route"
-            printf 'Open a fresh session in the presenter and share the audience invitation.\n'
+            printf 'Open a fresh session in the presenter. Guests can use the audience page as shown on the slides.\n'
             exit 0
         fi
     fi

@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#fbfaf8">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://ralph-benchmark-police-applicant.trycloudflare.com http://127.0.0.1:8088 http://localhost:8088; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.trycloudflare.com http://127.0.0.1:8088 http://localhost:8088; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>AgentConnect | Investor View</title>
-  <link rel="stylesheet" href="./demo.css?v=wallet-first">
-  <script type="module" src="./demo.js?v=wallet-first"></script>
+  <link rel="stylesheet" href="./demo.css?v=same-page">
+  <script type="module" src="./demo.js?v=same-page"></script>
 </head>
 <body class="audience">
   <header class="topbar">
@@ -31,7 +31,7 @@
           <div class="settlement-motion"><i class="cash-coin">CHF-D</i><i class="loan-unit"><span></span></i></div>
           <div class="settlement-values"><span id="cash-moved"></span><span id="tokens-moved"></span></div>
         </div>
-        <p id="wallet-note" class="muted">Your wallet opens automatically from the event link.</p>
+        <p id="wallet-note" class="muted">Your wallet opens automatically when the session starts.</p>
         <code id="wallet-address" hidden></code>
         <div class="action-panel">
           <button id="search" class="primary" type="button" disabled>Search for matching loans</button>

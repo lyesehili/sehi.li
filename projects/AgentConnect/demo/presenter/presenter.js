@@ -1,4 +1,4 @@
-import {api, el, randomHex, renderEvents, renderLoan} from "../shared.js?v=wallet-first";
+import {api, el, randomHex, renderEvents, renderLoan} from "../shared.js?v=same-page";
 
 let admin;
 let ledger = "";
@@ -88,11 +88,15 @@ async function poll() {
     else if (state.session && status.textContent === "Opening a fresh loan on-chain…") {
       status.textContent = `Loan #${state.session.loanId} is open.`;
     }
-    const active = newEvent && state.session?.id === newEvent.id && !pending;
+    const session = state.session;
+    const active = state.online && session && !session.expired && !pending &&
+      (state.publicEntry || session.id === newEvent?.id);
     el("invitation").hidden = !active;
     if (active) {
-      const audience = new URL("../", location.href);
-      audience.hash = new URLSearchParams({join: newEvent.invite});
+      const audience = state.publicEntry
+        ? new URL("https://sehi.li/projects/AgentConnect/demo/")
+        : new URL("../", location.href);
+      if (!state.publicEntry) audience.hash = new URLSearchParams({join: newEvent.invite});
       el("audience-link").href = audience;
     }
   } catch (error) {

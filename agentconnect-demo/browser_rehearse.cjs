@@ -31,9 +31,10 @@ async function main() {
     await view(presenter, "allocation").fill("2000");
     await view(presenter, "seed-funding").fill("19200");
     await view(presenter, "open-session").click();
+    await presenter.getByText(/Loan #\d+ is open\./).waitFor({timeout: 90000});
     await view(presenter, "audience-link").waitFor({timeout: 90000});
     const url = await view(presenter, "audience-link").getAttribute("href");
-    assert(url.startsWith(audience + "#join="));
+    assert(url === audience || url.startsWith(audience + "#join="));
 
     const contexts = await Promise.all([phone, mode === "webkit" ? phone : "iPhone 13"].map(device => browser.newContext(playwright.devices[device])));
     const phones = await Promise.all(contexts.map(async context => {
