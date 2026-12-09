@@ -31,11 +31,13 @@ for attempt in {1..40}; do
     if [[ -n "$invocation" ]]; then
         url=$(journalctl --user "_SYSTEMD_INVOCATION_ID=$invocation" --quiet --no-pager -o cat |
             sed -nE 's/.*(https:\/\/[a-z0-9-]+\.trycloudflare\.com).*/\1/p' | tail -1)
-        if [[ -n "$url" && "$url" != "$previous_url" ]]; then
+        if [[ "$url" != "$previous_url" ]]; then
             previous_url=$url
-            host=${url#https://}
             resolve=()
-            # WSL can cache the negative answer for a just-created tunnel.
+        fi
+        if [[ -n "$url" && ${#resolve[@]} -eq 0 ]]; then
+            host=${url#https://}
+            # Retry DNS while a new tunnel propagates and WSL has a cached negative answer.
             if ! getent ahostsv4 "$host" >/dev/null; then
                 ip=$(curl -fsS --max-time 4 "https://dns.google/resolve?name=$host&type=A" |
                     python3 -c 'import json, sys; print(next((a["data"] for a in json.load(sys.stdin).get("Answer", []) if a["type"] == 1), ""))' || true)

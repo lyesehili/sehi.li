@@ -136,7 +136,7 @@ The public audience and presenter pages use the dedicated audience controller
 The relayer and state live on the rehearsal WSL host, with its systemd user
 units `agentconnect-audience-api` and `agentconnect-audience-tunnel`.
 The HTTPS Cloudflare Quick Tunnel is temporary. Keep the host and tunnel
-running during the event. The starter's new links keep working across tunnel launches. To connect the
+running during the event. The starter prints fresh links after a tunnel restart. To connect the
 `sehi.li` routes to a replacement tunnel, update the frontend endpoint and
 both pages' `connect-src`, then republish through GitHub Pages.
 
