@@ -15,7 +15,9 @@ Open the printed **Presenter** URL, sign in with the token in
 loan. Share the presenter-generated **audience invitation** with the room.
 The tunnel serves both the frontend and the backend, so a new URL needs
 no website republish. Keep the computer awake and connected until the demo
-ends.
+ends. If you relaunch the tunnel, share the new links printed by the
+starter. Update the Pages frontend endpoint only if you want the
+`sehi.li` demo route to use that new tunnel too.
 
 Each phone gets CHF-D 2,000 by default. The event cap is CHF-D 400 per
 investor, equivalent to 2% of Sarah's CHF 20,000 loan. Fifty full
@@ -134,8 +136,9 @@ The public audience and presenter pages use the dedicated audience controller
 The relayer and state live on the rehearsal WSL host, with its systemd user
 units `agentconnect-audience-api` and `agentconnect-audience-tunnel`.
 The HTTPS Cloudflare Quick Tunnel is temporary. Keep the host and tunnel
-running during the event. If the tunnel URL changes, update the frontend
-endpoint and both pages' `connect-src`, then republish through GitHub Pages.
+running during the event. The starter's new links keep working across tunnel launches. To connect the
+`sehi.li` routes to a replacement tunnel, update the frontend endpoint and
+both pages' `connect-src`, then republish through GitHub Pages.
 
 The hosted load run created 200 distinct wallets in 28 seconds. The burst of
 200 purchase requests reached confirmed funding in 220.55 seconds. The audit
@@ -152,3 +155,11 @@ The private presenter token is on the rehearsal host at
 `~/.local/state/agentconnect-audience/presenter.token`. Use it only in the
 protected presenter view. For an event, start a fresh loan and share the
 generated event link when the presenter confirms the session is open.
+
+With the wallet-first interface and CHF-D 400 cap, a second hosted rehearsal
+funded the unseeded CHF 20,000 loan with exactly 50 contributions. All 50
+wallets were ready in 10.5 seconds and all 50 purchases confirmed in 56
+seconds. Each verified wallet held CHF-D 1,600 and 400 participation units
+after its purchase. The two-phone browser test took under two seconds from
+search to the confirmation click and displayed the university dialog
+on both phone views and the presenter.

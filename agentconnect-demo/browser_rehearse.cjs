@@ -51,11 +51,15 @@ async function main() {
     await phones[0].getByText("2,000 CHF-D", {exact: true}).waitFor();
     assert.equal(await view(phones[0], "wallet-address").innerText(), wallets[0]);
 
-    const buy = async page => {
+    const buy = async (page, observeSharedFunding = false) => {
       assert(await view(page, "loan").isHidden());
       assert(await view(page, "activity").isHidden());
       const start = Date.now();
       await page.getByRole("button", {name: "Search for matching loans"}).click();
+      if (observeSharedFunding) {
+        await page.getByText("1 investor", {exact: true}).waitFor();
+        assert.equal(await page.locator("#chain .block").count(), 2);
+      }
       await page.getByRole("button", {name: "Sarah’s education loan"}).click();
       const confirmation = page.getByRole("button", {name: "Confirm investment"});
       await confirmation.waitFor();
@@ -63,7 +67,9 @@ async function main() {
       await view(page, "amount").fill("400");
       await page.getByText("400 tokens · 2% of the loan · 20% of your wallet").waitFor();
       await confirmation.click();
-      assert(Date.now() - start < 8000, "Interactive flow took too long");
+      const interactionMs = Date.now() - start;
+      assert(interactionMs < 8000, "Interactive flow took too long");
+      console.log(`Search to confirmation click · ${interactionMs} ms`);
       await page.getByText("✓ Confirmed on-chain").waitFor({timeout: 90000});
       assert.match(await view(page, "transaction-hash").innerText(), /^0x[a-f0-9]{64}$/);
       await view(page, "settlement").waitFor();
@@ -76,8 +82,7 @@ async function main() {
     };
     await buy(phones[0]);
     assert.equal(await view(phones[1], "balance").innerText(), "2,000 CHF-D");
-    await view(phones[1], "investors").getByText("1 investor", {exact: true}).waitFor();
-    const celebrationTimes = Promise.all([...phones, presenter].map(async page => {
+    const celebrationTimes = Promise.allSettled([...phones, presenter].map(async page => {
       await view(page, "celebration").waitFor({timeout: 90000});
       assert.equal(await view(page, "percent").innerText(), "100%");
       assert.equal(await page.locator("#chain .block").count(), 3);
@@ -85,8 +90,12 @@ async function main() {
       assert.equal(await page.locator(".future-art img").count(), 2);
       return Date.now();
     }));
-    await buy(phones[1]);
-    const times = await celebrationTimes;
+    await buy(phones[1], true);
+    const observed = await celebrationTimes;
+    const times = observed.map(result => {
+      if (result.status === "rejected") throw result.reason;
+      return result.value;
+    });
     const spread = Math.max(...times) - Math.min(...times);
     assert(spread < 2000, "Celebration spread " + spread + "ms");
     if (process.env.AUDIENCE_TEST_SCREENSHOT) {

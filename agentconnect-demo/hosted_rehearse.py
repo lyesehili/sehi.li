@@ -12,9 +12,7 @@ import requests
 from web3 import Web3
 
 
-PARTICIPANTS = 200
 TARGET = 20_000
-ALLOCATION = TARGET // PARTICIPANTS
 CHAIN = 421614
 
 
@@ -25,6 +23,13 @@ def read_secret(path):
 
 
 def rehearse(args):
+    participants = args.participants
+    if not 1 <= participants <= 200 or TARGET % participants:
+        raise ValueError("Use a participant count up to 200 that divides the CHF 20,000 target")
+    amount = TARGET // participants
+    wallet_balance = args.wallet_balance or amount
+    if not amount <= wallet_balance <= TARGET:
+        raise ValueError("Wallet balance must cover one contribution")
     if urlsplit(args.api).scheme != "https":
         raise ValueError("Use the HTTPS address of the approved audience API")
     artifact = json.loads(args.artifact.read_text())
@@ -75,7 +80,7 @@ def rehearse(args):
     assert state()["chainId"] == CHAIN and state()["online"]
     call("/v1/presenter", expected=401)
     invite = secrets.token_hex(32)
-    settings = {"target": TARGET, "allocation": ALLOCATION, "seeded": 0, "invite": invite}
+    settings = {"target": TARGET, "allocation": wallet_balance, "seeded": 0, "invite": invite}
     session_id = call("/v1/presenter/session", admin, settings, 202)["id"]
 
     def active():
@@ -86,9 +91,10 @@ def rehearse(args):
     opened = wait_for(active, "the dedicated rehearsal loan")
     loan = opened["session"]["loanId"]
     assert opened["session"]["funded"] == 0
+    assert opened["session"]["maxContribution"] >= amount
     print(f"Fresh loan #{loan}, relayer starting balance {rpc.from_wei(balance, 'ether')} test ETH.", flush=True)
 
-    identities = [secrets.token_hex(32) for _ in range(PARTICIPANTS)]
+    identities = [secrets.token_hex(32) for _ in range(participants)]
     cohort = {"session": session_id, "invite": invite}
     call("/v1/wallet", identities[0], {**cohort, "invite": secrets.token_hex(32)}, 401)
     start = monotonic()
@@ -96,12 +102,12 @@ def rehearse(args):
     # retain capacity for real spectators while this batch makes progress.
     with ThreadPoolExecutor(max_workers=64) as clients:
         wallets = list(clients.map(lambda key: call("/v1/wallet", key, cohort)["address"], identities))
-        assert len(set(wallets)) == PARTICIPANTS
+        assert len(set(wallets)) == participants
         assert call("/v1/wallet", identities[0], {"session": session_id})["address"] == wallets[0]
 
         def ready(key):
             wallet = state(key, opened["ledger"])["wallet"]
-            return wallet if wallet and wallet["provisioned"] and wallet["balance"] == ALLOCATION else None
+            return wallet if wallet and wallet["provisioned"] and wallet["balance"] == wallet_balance else None
 
         pending = set(identities)
         while pending:
@@ -114,31 +120,31 @@ def rehearse(args):
                     pending.remove(key)
             if pending:
                 sleep(1.5)
-        print(f"{PARTICIPANTS} distinct on-chain wallets ready after {monotonic() - start:.1f}s.", flush=True)
-        orders = [{"session": session_id, "request_id": secrets.token_hex(16), "amount": ALLOCATION}
+        print(f"{participants} distinct on-chain wallets ready after {monotonic() - start:.1f}s.", flush=True)
+        orders = [{"session": session_id, "request_id": secrets.token_hex(16), "amount": amount}
                   for _ in identities]
-        call("/v1/invest", identities[0], {**orders[0], "amount": ALLOCATION + 1}, 422)
+        call("/v1/invest", identities[0], {**orders[0], "amount": opened["session"]["maxContribution"] + 1}, 422)
         submitted = monotonic()
         statuses = list(clients.map(lambda pair: call("/v1/invest", pair[0], pair[1], 202), zip(identities, orders)))
         assert all(order["status"] in ("queued", "pending", "confirmed") for order in statuses)
         call("/v1/invest", identities[0], orders[0], 202)
-        call("/v1/invest", identities[0], {**orders[0], "amount": ALLOCATION - 1}, 409)
+        call("/v1/invest", identities[0], {**orders[0], "amount": amount - 1}, 409)
         done = wait_for(lambda: (result := active()) and result["session"]["funded"] == TARGET and result,
                         "all confirmed purchases")
-        assert done["session"]["investors"] == PARTICIPANTS and done["session"]["celebrateAt"]
+        assert done["session"]["investors"] == participants and done["session"]["celebrateAt"]
         events = done["events"]
         by_wallet = {event["wallet"]: event for event in events}
-        assert len(events) == len(by_wallet) == len({event["hash"] for event in events}) == PARTICIPANTS
+        assert len(events) == len(by_wallet) == len({event["hash"] for event in events}) == participants
         assert set(by_wallet) == set(wallets)
-        assert all(event["amount"] == ALLOCATION and not event["seeded"] for event in events)
+        assert all(event["amount"] == amount and not event["seeded"] for event in events)
 
     def verify(address):
         event = by_wallet[address]
         receipt = rpc.eth.get_transaction_receipt(event["hash"])
         assert receipt.status == 1 and receipt.to == controller.address
         assert receipt.blockNumber == event["block"]
-        assert deposit.functions.balanceOf(address).call() == 0
-        assert market.functions.balanceOf(address, loan).call() == ALLOCATION * 10**18
+        assert deposit.functions.balanceOf(address).call() == (wallet_balance - amount) * 10**18
+        assert market.functions.balanceOf(address, loan).call() == amount * 10**18
         return receipt.gasUsed
 
     duration = monotonic() - submitted
@@ -147,7 +153,7 @@ def rehearse(args):
     assert market.functions.getLoan(loan).call()[4] == TARGET * 10**18
     assert deposit.functions.balanceOf(market.address).call() >= TARGET * 10**18
     remaining = rpc.eth.get_balance(relayer)
-    report = {"chainId": CHAIN, "session": session_id, "loanId": loan, "investors": PARTICIPANTS,
+    report = {"chainId": CHAIN, "session": session_id, "loanId": loan, "investors": participants,
               "funded": TARGET, "purchaseConfirmationSeconds": round(duration, 2), "purchaseGas": purchase_gas,
               "relayerSpentTestEth": str(rpc.from_wei(balance - remaining, "ether")),
               "relayerRemainingTestEth": str(rpc.from_wei(remaining, "ether")),
@@ -163,4 +169,6 @@ if __name__ == "__main__":
     parser.add_argument("--presenter-file", required=True, type=Path)
     parser.add_argument("--rpc", default=os.environ.get("AUDIENCE_RPC", "https://sepolia-rollup.arbitrum.io/rpc"))
     parser.add_argument("--min-relayer-eth", default="0.01")
+    parser.add_argument("--participants", type=int, default=200)
+    parser.add_argument("--wallet-balance", type=int, help="Starting balance in CHF-D, defaults to one contribution")
     rehearse(parser.parse_args())
