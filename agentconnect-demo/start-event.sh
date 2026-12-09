@@ -15,7 +15,7 @@ if ! systemctl --user is-active --quiet agentconnect-audience-api; then
     systemd-run --user --unit=agentconnect-audience-api --working-directory="$root/agentconnect-demo" \
         --property="EnvironmentFile=$state/backend.env" --property=Restart=on-failure --property=UMask=0077 \
         --setenv="AUDIENCE_WEB_ROOT=$root/projects/AgentConnect" \
-        --setenv="AUDIENCE_MAX_CONTRIBUTION=${AUDIENCE_MAX_CONTRIBUTION:-400}" \
+        --setenv="AUDIENCE_MAX_CONTRIBUTION=${AUDIENCE_MAX_CONTRIBUTION:-500}" \
         "$uvicorn" service:application --factory --host 127.0.0.1 --port 8087 --no-access-log
 fi
 

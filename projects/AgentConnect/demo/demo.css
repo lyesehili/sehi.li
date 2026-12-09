@@ -150,6 +150,7 @@ input{width:100%;min-height:44px;border:1px solid #d2cbc2;border-radius:9px;padd
 #select-loan{font:inherit;font-weight:inherit;letter-spacing:inherit;text-align:left;color:var(--ink);border:0;background:none;padding:0;cursor:pointer;min-height:44px}
 #select-loan span{color:var(--dark-red);margin-left:4px}
 #select-loan:disabled{opacity:.65;cursor:default}
+.quote-error{font-size:14px;color:var(--dark-red);font-weight:650;margin-top:5px}
 .quote-share{font-size:14px;color:var(--green);font-weight:650;margin-top:5px}
 .percent{color:var(--green)}
 progress::-webkit-progress-value{background:var(--green)}

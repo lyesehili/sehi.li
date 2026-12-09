@@ -1,4 +1,4 @@
-import {getApiBase, forgetApiBase} from "./config.js?v=same-page";
+import {getApiBase, forgetApiBase} from "./config.js?v=chf500";
 
 export const number = new Intl.NumberFormat("en-CH");
 export const format = amount => number.format(amount).replaceAll("’", ",").replaceAll("'", ",");

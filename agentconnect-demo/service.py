@@ -379,7 +379,7 @@ class Runtime:
             if len(jobs) >= MAX_ATTEMPTS:
                 raise HTTPException(409, "This wallet has reached its retry limit.")
             if body.amount > balance[0]:
-                raise HTTPException(422, "The contribution exceeds your demo wallet balance.")
+                raise HTTPException(422, "Not enough money in your wallet.")
             if self.max_contribution is not None and body.amount > self.max_contribution:
                 raise HTTPException(422, f"The session limit is {self.max_contribution} CHF-D per investor.")
             if session["deadline"] <= time.time() or self.db.execute(

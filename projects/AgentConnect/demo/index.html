@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.trycloudflare.com http://127.0.0.1:8088 http://localhost:8088; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>AgentConnect | Investor View</title>
-  <link rel="stylesheet" href="./demo.css?v=same-page">
-  <script type="module" src="./demo.js?v=same-page"></script>
+  <link rel="stylesheet" href="./demo.css?v=chf500">
+  <script type="module" src="./demo.js?v=chf500"></script>
 </head>
 <body class="audience">
   <header class="topbar">
@@ -25,10 +25,10 @@
       <section class="card wallet" aria-labelledby="wallet-title">
         <h2 id="wallet-title">Your demo wallet</h2>
         <div class="wallet-cash"><span>Available digital cash</span><strong id="balance">—</strong></div>
-        <div class="wallet-tokens"><span class="token-tile" aria-hidden="true"></span><span>Loan participation units</span><strong id="tokens">—</strong></div>
+        <div class="wallet-tokens"><span class="token-tile" aria-hidden="true"></span><span>CHF invested</span><strong id="tokens">—</strong></div>
         <div id="settlement" class="settlement" hidden aria-hidden="true">
           <div class="settlement-route"><span>Your wallet</span><span class="settlement-rail"></span><span>Sarah’s loan</span></div>
-          <div class="settlement-motion"><i class="cash-coin">CHF-D</i><i class="loan-unit"><span></span></i></div>
+          <div class="settlement-motion"><i class="cash-coin">CHF</i><i class="loan-unit"><span></span></i></div>
           <div class="settlement-values"><span id="cash-moved"></span><span id="tokens-moved"></span></div>
         </div>
         <p id="wallet-note" class="muted">Your wallet opens automatically when the session starts.</p>
@@ -58,9 +58,10 @@
             </ol>
           </div>
           <form id="quote" hidden>
-            <label for="amount">Contribution in CHF-D</label>
-            <input id="amount" name="amount" type="number" min="1" step="1" inputmode="numeric" required>
+            <label for="amount">Amount to invest in CHF</label>
+            <input id="amount" name="amount" type="number" min="1" step="1" inputmode="numeric" aria-describedby="contribution-limit amount-error" required>
             <p class="muted" id="contribution-limit"></p>
+            <p id="amount-error" class="quote-error" role="alert" hidden></p>
             <p class="quote-share" id="contribution-share"></p>
           </form>
           <button id="action" class="primary" type="button" hidden>Confirm investment</button>

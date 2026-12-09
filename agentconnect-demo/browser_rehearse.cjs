@@ -28,8 +28,8 @@ async function main() {
     await view(presenter, "access").fill(admin);
     await presenter.getByRole("button", {name: "Unlock presenter view"}).click();
     await view(presenter, "controls").waitFor();
-    await view(presenter, "allocation").fill("2000");
-    await view(presenter, "seed-funding").fill("19200");
+    await view(presenter, "allocation").fill("500");
+    await view(presenter, "seed-funding").fill("19000");
     await view(presenter, "open-session").click();
     await presenter.getByText(/Loan #\d+ is open\./).waitFor({timeout: 90000});
     await view(presenter, "audience-link").waitFor({timeout: 90000});
@@ -41,7 +41,7 @@ async function main() {
       const page = await context.newPage();
       watch(page);
       await page.goto(url);
-      await page.getByText("2,000 CHF-D", {exact: true}).waitFor({timeout: 90000});
+      await page.getByText("CHF 500", {exact: true}).waitFor({timeout: 90000});
       assert(!(await page.locator("body").innerText()).match(/Alpine Ore|Birch|Summit|Marketplace/i));
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
       return page;
@@ -49,7 +49,7 @@ async function main() {
     const wallets = await Promise.all(phones.map(page => view(page, "wallet-address").innerText()));
     assert.notEqual(wallets[0], wallets[1]);
     await phones[0].reload();
-    await phones[0].getByText("2,000 CHF-D", {exact: true}).waitFor();
+    await phones[0].getByText("CHF 500", {exact: true}).waitFor();
     assert.equal(await view(phones[0], "wallet-address").innerText(), wallets[0]);
 
     const buy = async (page, observeSharedFunding = false) => {
@@ -65,8 +65,12 @@ async function main() {
       const confirmation = page.getByRole("button", {name: "Confirm investment"});
       await confirmation.waitFor();
       assert.equal(await page.locator("#checks .passed").count(), 3);
-      await view(page, "amount").fill("400");
-      await page.getByText("400 tokens · 2% of the loan · 20% of your wallet").waitFor();
+      await view(page, "amount").fill("501");
+      await page.getByText("Not enough money in your wallet.", {exact: true}).waitFor();
+      await confirmation.click();
+      assert(await view(page, "transaction").isHidden());
+      await view(page, "amount").fill("500");
+      await page.getByText("CHF 500 invested · 2.5% of the loan").waitFor();
       await confirmation.click();
       const interactionMs = Date.now() - start;
       assert(interactionMs < 8000, "Interactive flow took too long");
@@ -74,15 +78,15 @@ async function main() {
       await page.getByText("✓ Confirmed on-chain").waitFor({timeout: 90000});
       assert.match(await view(page, "transaction-hash").innerText(), /^0x[a-f0-9]{64}$/);
       await view(page, "settlement").waitFor();
-      assert.equal(await view(page, "tokens").innerText(), "400");
-      assert.equal(await view(page, "balance").innerText(), "1,600 CHF-D");
+      assert.equal(await view(page, "tokens").innerText(), "CHF 500");
+      assert.equal(await view(page, "balance").innerText(), "CHF 0");
       if (onSepolia) assert.match(await view(page, "receipt").getAttribute("href"), /^https:\/\/sepolia.arbiscan.io\/tx\/0x/);
       if (process.env.AUDIENCE_TEST_SCREENSHOT && page === phones[0]) {
         await page.screenshot({path: process.env.AUDIENCE_TEST_SCREENSHOT + "-settled.png", fullPage: true});
       }
     };
     await buy(phones[0]);
-    assert.equal(await view(phones[1], "balance").innerText(), "2,000 CHF-D");
+    assert.equal(await view(phones[1], "balance").innerText(), "CHF 500");
     const celebrationTimes = Promise.allSettled([...phones, presenter].map(async page => {
       await view(page, "celebration").waitFor({timeout: 90000});
       assert.equal(await view(page, "percent").innerText(), "100%");

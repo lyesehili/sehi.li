@@ -1,4 +1,4 @@
-import {api, el, format, isSepolia, pause, randomHex, renderEvents, renderLoan, transactionLink} from "./shared.js?v=same-page";
+import {api, el, format, isSepolia, pause, randomHex, renderEvents, renderLoan, transactionLink} from "./shared.js?v=chf500";
 
 const walletKey = "agentconnect-audience-wallet-v1";
 const inviteKey = "agentconnect-audience-invite-v1";
@@ -42,6 +42,7 @@ const action = el("action");
 const amountField = el("amount");
 const search = el("search");
 const selectLoan = el("select-loan");
+const insufficientFunds = "Not enough money in your wallet.";
 const shareFormat = new Intl.NumberFormat("en-CH", {style: "percent", maximumFractionDigits: 3});
 const checks = [...el("checks").children];
 amountField.addEventListener("input", () => {
@@ -51,10 +52,15 @@ amountField.addEventListener("input", () => {
 
 function renderShare() {
   const amount = amountField.valueAsNumber;
-  const valid = amountField.validity.valid && Number.isInteger(amount) && amount > 0;
   const {wallet, session} = state;
-  el("contribution-share").textContent = valid
-    ? `${format(amount)} tokens · ${shareFormat.format(amount / session.target)} of the loan · ${shareFormat.format(amount / wallet.balance)} of your wallet`
+  const error = amount > wallet.balance ? insufficientFunds : "";
+  amountField.setCustomValidity(error);
+  const feedback = el("amount-error");
+  feedback.textContent = error;
+  feedback.hidden = !error;
+  amountField.setAttribute("aria-invalid", String(Boolean(error)));
+  el("contribution-share").textContent = amountField.validity.valid
+    ? `CHF ${format(amount)} invested · ${shareFormat.format(amount / session.target)} of the loan`
     : "";
 }
 
@@ -83,8 +89,8 @@ function render() {
   el("activity").hidden = !revealed;
   const closed = !session || session.expired || session.closing || session.target === session.funded;
   const revealSettlement = confirmed && successKey !== purchase.hash;
-  el("balance").textContent = wallet?.provisioned ? format(wallet.balance) + " CHF-D" : "—";
-  el("tokens").textContent = wallet?.provisioned ? format(wallet.tokens) : "—";
+  el("balance").textContent = wallet?.provisioned ? `CHF ${format(wallet.balance)}` : "—";
+  el("tokens").textContent = wallet?.provisioned ? `CHF ${format(wallet.tokens)}` : "—";
   el("wallet-address").hidden = !wallet;
   el("wallet-address").textContent = wallet?.address || "";
   el("wallet-note").textContent = wallet?.provisioned
@@ -110,7 +116,7 @@ function render() {
   amountField.max = String(limit);
   if (quote) {
     if (!formTouched) amountField.value = limit > 0 ? String(limit) : "";
-    el("contribution-limit").textContent = `Available to invest · up to ${format(limit)} CHF-D`;
+    el("contribution-limit").textContent = `Available to invest · up to CHF ${format(limit)}`;
     renderShare();
   }
 
@@ -119,12 +125,12 @@ function render() {
   action.textContent = failed && !quote ? "Try again" : "Confirm investment";
   el("message").classList.toggle("receipt", confirmed);
   if (confirmed) {
-    show(`✓ Investment confirmed · ${format(wallet.tokens)} tokens · ${shareFormat.format(wallet.tokens / session.target)} of the loan.`);
+    show(`✓ Investment confirmed · CHF ${format(wallet.tokens)} invested · ${shareFormat.format(wallet.tokens / session.target)} of the loan.`);
     if (revealSettlement) {
       successKey = purchase.hash;
       el("action-panel").classList.add("success");
-      el("cash-moved").textContent = `−${format(purchase.amount)} CHF-D`;
-      el("tokens-moved").textContent = `+${format(wallet.tokens)} loan units`;
+      el("cash-moved").textContent = `−CHF ${format(purchase.amount)} from your wallet`;
+      el("tokens-moved").textContent = `CHF ${format(wallet.tokens)} invested`;
       el("settlement").hidden = false;
       el("settlement").classList.add("settled");
       el("balance").classList.add("cash-updated");

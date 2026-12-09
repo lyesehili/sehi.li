@@ -20,16 +20,14 @@ The starter uses the GitHub CLI login on this computer to update
 `event-endpoint.json` on the website when the tunnel changes. It waits for
 Pages to serve that address before printing the same presenter and demo links.
 
-Each phone gets CHF-D 2,000 by default. The event cap is CHF-D 400 per
-investor, equivalent to 2% of Sarah's CHF 20,000 loan. Fifty full
-contributions reach 100% with zero seed. Guests can invest less, so seed
-the difference if you expect fewer than 50 full contributions. For example,
-a labeled CHF-D 2,000 seed leaves CHF-D 18,000 for 45 full contributions.
-Have everyone open the demo page before the purchase cue so their test
-wallets can be funded in the background.
+Each phone gets CHF 500 in test cash by default. The event cap is CHF 500
+per investor, equivalent to 2.5% of Sarah's CHF 20,000 loan. Forty full
+contributions reach 100% with zero seed. Have everyone open the demo
+page before the purchase cue so their test wallets can be funded in the
+background.
 
 The phone shows the wallet first. **Search for matching loans** reveals
-Sarah. Select her loan, check the token amount and loan share, and confirm.
+Sarah. Select her loan, check the CHF amount and loan share, and confirm.
 Both views animate the confirmed contributions in the green progress bar
 and shared blockchain feed. At 100%, the celebration opens as a dialog.
 
@@ -70,7 +68,7 @@ python -m http.server 8000
 python agentconnect-demo/rehearse.py --artifact /tmp/agentconnect-audience-artifact.json --serve --port 8088
 ```
 
-Use the local presenter token at `http://localhost:8000/projects/AgentConnect/demo/presenter/`. For a two-phone rehearsal, use CHF 20,000 as target, CHF-D 100 per wallet and CHF-D 19,800 as labeled seed. The hosted presenter keeps Sarah's target fixed at CHF 20,000. Save the presenter token in a private file when using the browser script. Run `node agentconnect-demo/browser_rehearse.cjs` with Playwright installed, `AUDIENCE_TEST_PRESENTER_FILE` set to that file, and `AUDIENCE_TEST_BROWSER` set to `chromium` or `webkit`. For an approved hosted rehearsal, also set `AUDIENCE_TEST_URL=https://sehi.li/projects/AgentConnect/demo/`. This starts a fresh loan and submits two real purchases on the selected backend.
+Use the local presenter token at `http://localhost:8000/projects/AgentConnect/demo/presenter/`. For a two-phone rehearsal, use CHF 20,000 as target, CHF 500 per wallet and CHF 19,000 as labeled seed. The hosted presenter keeps Sarah's target fixed at CHF 20,000. Save the presenter token in a private file when using the browser script. Run `node agentconnect-demo/browser_rehearse.cjs` with Playwright installed, `AUDIENCE_TEST_PRESENTER_FILE` set to that file, and `AUDIENCE_TEST_BROWSER` set to `chromium` or `webkit`. For an approved hosted rehearsal, also set `AUDIENCE_TEST_URL=https://sehi.li/projects/AgentConnect/demo/`. This starts a fresh loan and submits two real purchases on the selected backend.
 
 ## Prepare the public deployment
 

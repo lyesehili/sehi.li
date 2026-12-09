@@ -1,4 +1,4 @@
-import {api, el, randomHex, renderEvents, renderLoan} from "../shared.js?v=same-page";
+import {api, el, randomHex, renderEvents, renderLoan} from "../shared.js?v=chf500";
 
 let admin;
 let ledger = "";
