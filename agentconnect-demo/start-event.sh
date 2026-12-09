@@ -55,39 +55,65 @@ print(record["sha"], json.loads(base64.b64decode(record["content"]))["api"])
     return 1
 }
 
-resolve=()
-previous_url=
-for attempt in {1..40}; do
-    invocation=$(systemctl --user show agentconnect-audience-tunnel --property=InvocationID --value)
-    if [[ -n "$invocation" ]]; then
-        url=$(journalctl --user "_SYSTEMD_INVOCATION_ID=$invocation" --quiet --no-pager -o cat |
-            sed -nE 's/.*(https:\/\/[a-z0-9-]+\.trycloudflare\.com).*/\1/p' | tail -1)
-        if [[ "$url" != "$previous_url" ]]; then
-            previous_url=$url
-            resolve=()
+wait_for_api() {
+    for attempt in {1..20}; do
+        if curl -fsS --max-time 2 http://127.0.0.1:8087/v1/state 2>/dev/null |
+                python3 -c 'import json, sys; s=json.load(sys.stdin); sys.exit(not (s.get("online") and s.get("chainId") == 421614))' 2>/dev/null; then
+            return 0
         fi
-        if [[ -n "$url" && ${#resolve[@]} -eq 0 ]]; then
-            host=${url#https://}
-            # Retry DNS while a new tunnel propagates and WSL has a cached negative answer.
-            if ! getent ahostsv4 "$host" >/dev/null; then
-                ip=$(curl -fsS --max-time 4 "https://dns.google/resolve?name=$host&type=A" |
-                    python3 -c 'import json, sys; print(next((a["data"] for a in json.load(sys.stdin).get("Answer", []) if a["type"] == 1), ""))' || true)
-                if [[ -n "$ip" ]]; then resolve=(--resolve "$host:443:$ip"); fi
+        sleep 1
+    done
+    printf 'The local backend could not connect to Arbitrum Sepolia. Check: journalctl --user -u agentconnect-audience-api -n 25\n' >&2
+    return 1
+}
+
+wait_for_tunnel() {
+    local invocation logs edge url host ip attempt previous_url=
+    local -a resolve=()
+    for attempt in {1..25}; do
+        invocation=$(systemctl --user show agentconnect-audience-tunnel --property=InvocationID --value)
+        if [[ -n "$invocation" ]]; then
+            logs=$(journalctl --user "_SYSTEMD_INVOCATION_ID=$invocation" --quiet --no-pager -o cat)
+            edge=$(grep -E 'Registered tunnel connection|Unauthorized: Tunnel not found' <<<"$logs" | tail -1 || true)
+            if [[ "$edge" == *'Unauthorized: Tunnel not found'* ]]; then
+                return 1
+            fi
+            url=$(sed -nE 's/.*(https:\/\/[a-z0-9-]+\.trycloudflare\.com).*/\1/p' <<<"$logs" | tail -1)
+            if [[ "$url" != "$previous_url" ]]; then
+                previous_url=$url
+                resolve=()
+            fi
+            if [[ -n "$url" && ${#resolve[@]} -eq 0 ]]; then
+                host=${url#https://}
+                # Retry DNS while a new tunnel propagates and WSL has a cached negative answer.
+                if ! getent ahostsv4 "$host" >/dev/null; then
+                    ip=$(curl -fsS --max-time 4 "https://dns.google/resolve?name=$host&type=A" |
+                        python3 -c 'import json, sys; print(next((a["data"] for a in json.load(sys.stdin).get("Answer", []) if a["type"] == 1), ""))' || true)
+                    if [[ -n "$ip" ]]; then resolve=(--resolve "$host:443:$ip"); fi
+                fi
+            fi
+            if [[ -n "$url" ]] && curl -4 "${resolve[@]}" -fsS --max-time 3 "$url/v1/state" 2>/dev/null |
+                    python3 -c 'import json, sys; s=json.load(sys.stdin); sys.exit(s.get("chainId") != 421614)' 2>/dev/null; then
+                printf '%s\n' "$url"
+                return 0
             fi
         fi
-        if [[ -n "$url" ]] && curl "${resolve[@]}" -fsS --max-time 3 "$url/v1/state" 2>/dev/null |
-                python3 -c 'import json, sys; s=json.load(sys.stdin); sys.exit(not (s.get("online") and s.get("chainId") == 421614))' 2>/dev/null &&
-                curl "${resolve[@]}" -fsS --max-time 3 "$url/projects/AgentConnect/demo/" >/dev/null 2>&1; then
-            publish_endpoint "$url"
-            route=https://sehi.li/projects/AgentConnect/demo
-            printf 'Presenter  %s/presenter/\nAudience   %s/\n' "$route" "$route"
-            printf 'Open a fresh session in the presenter. Guests can use the audience page as shown on the slides.\n'
-            exit 0
-        fi
-    fi
-    sleep 1
-done
+        sleep 1
+    done
+    return 1
+}
 
-printf 'The demo did not become ready. Check these logs:\n' >&2
-printf 'journalctl --user -u agentconnect-audience-api -u agentconnect-audience-tunnel -n 35\n' >&2
-exit 1
+wait_for_api
+if ! url=$(wait_for_tunnel); then
+    printf 'The existing tunnel stopped serving requests. Starting a new tunnel…\n'
+    systemctl --user restart agentconnect-audience-tunnel
+    if ! url=$(wait_for_tunnel); then
+        printf 'The public tunnel did not become ready. Check: journalctl --user -u agentconnect-audience-tunnel -n 35\n' >&2
+        exit 1
+    fi
+fi
+publish_endpoint "$url"
+wait_for_api
+route=https://sehi.li/projects/AgentConnect/demo
+printf 'Presenter  %s/presenter/\nAudience   %s/\n' "$route" "$route"
+printf 'Open a fresh session in the presenter. Guests can use the audience page as shown on the slides.\n'
