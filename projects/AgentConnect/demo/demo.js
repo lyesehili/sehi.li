@@ -1,4 +1,4 @@
-import {api, el, format, isSepolia, pause, randomHex, renderEvents, renderLoan, transactionLink} from "./shared.js?v=blockchain";
+import {api, el, format, isSepolia, pause, randomHex, renderEvents, renderLoan, transactionLink} from "./shared.js?v=investor-view";
 
 const walletKey = "agentconnect-audience-wallet-v1";
 const inviteKey = "agentconnect-audience-invite-v1";
@@ -41,7 +41,6 @@ try { purchaseRequest = JSON.parse(store.get(purchaseKey)); } catch {}
 const action = el("action");
 const amountField = el("amount");
 const search = el("search");
-const selectLoan = el("select-loan");
 const insufficientFunds = "Not enough money in your wallet.";
 const shareFormat = new Intl.NumberFormat("en-CH", {style: "percent", maximumFractionDigits: 3});
 const checks = [...el("checks").children];
@@ -83,7 +82,7 @@ function render() {
   const failed = purchase?.status === "failed";
   const txHash = (confirmed || pending || failed) && purchase?.hash;
   const receipt = txHash && isSepolia(state) && transactionLink(txHash);
-  const revealed = ["result", "guardian", "quote"].includes(stage) || pending || confirmed || failed;
+  const revealed = ["guardian", "quote"].includes(stage) || pending || confirmed || failed;
   el("loan").hidden = !revealed;
   el("activity").hidden = !revealed;
   const closed = !session || session.expired || session.closing || session.target === session.funded;
@@ -102,11 +101,8 @@ function render() {
   el("matching").hidden = stage !== "matching";
   search.hidden = stage !== "idle" || revealed;
   search.disabled = !session || !online || !(state.publicEntry || invite) || session.expired || session.closing;
-  selectLoan.hidden = stage !== "result";
-  selectLoan.disabled = !wallet?.provisioned || closed || !online;
-  el("selected-loan").hidden = !selectLoan.hidden;
   el("guardian").hidden = stage !== "guardian" && stage !== "quote";
-  const quote = stage === "quote" && !confirmed && !pending;
+  const quote = stage === "quote" && wallet?.provisioned && !closed && !confirmed && !pending;
   el("quote").hidden = !quote;
   const limit = wallet && session ? available() : 0;
   amountField.max = String(limit);
@@ -159,8 +155,6 @@ function render() {
     show("The investment did not complete. Your demo balance is available for retry.");
   } else if (!limit) {
     show("The remaining funding is reserved by pending contributions.");
-  } else if (stage === "result") {
-    show("Select the loan to invest.");
   } else {
     show("");
   }
@@ -184,22 +178,16 @@ function useState(next) {
   render();
 }
 
-async function match() {
-  const thisFlow = ++flow;
-  message = "";
-  stage = "matching";
-  render();
-  await pause(380);
-  if (thisFlow !== flow) return;
-  stage = "result";
-  render();
-  selectLoan.focus({preventScroll: true});
-}
-
-async function select() {
+async function match(searchFirst = true) {
   const thisFlow = ++flow;
   formTouched = false;
   message = "";
+  if (searchFirst) {
+    stage = "matching";
+    render();
+    await pause(380);
+    if (thisFlow !== flow) return;
+  }
   checks.forEach(check => check.classList.remove("passed"));
   stage = "guardian";
   render();
@@ -210,7 +198,7 @@ async function select() {
   }
   stage = "quote";
   render();
-  action.focus({preventScroll: true});
+  if (!action.hidden) action.focus({preventScroll: true});
 }
 
 async function confirm() {
@@ -249,11 +237,10 @@ async function confirm() {
 }
 
 search.addEventListener("click", () => void match());
-selectLoan.addEventListener("click", () => void select());
 el("dismiss-celebration").addEventListener("click", () => el("celebration").close());
 action.addEventListener("click", () => {
   if (stage === "quote") void confirm();
-  else void select();
+  else void match(false);
 });
 el("quote").addEventListener("submit", event => { event.preventDefault(); if (!action.disabled) void confirm(); });
 

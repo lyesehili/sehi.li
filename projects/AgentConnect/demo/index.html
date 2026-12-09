@@ -7,8 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.trycloudflare.com http://127.0.0.1:8088 http://localhost:8088; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>AgentConnect | Investor View</title>
-  <link rel="stylesheet" href="./demo.css?v=blockchain">
-  <script type="module" src="./demo.js?v=blockchain"></script>
+  <link rel="stylesheet" href="./demo.css?v=investor-view">
+  <script type="module" src="./demo.js?v=investor-view"></script>
 </head>
 <body class="audience">
   <header class="topbar">
@@ -41,7 +41,7 @@
       <section class="card loan" id="loan" aria-labelledby="loan-name" hidden>
         <div class="loan-heading">
           <span class="loan-icon" aria-hidden="true">↗</span>
-          <div class="loan-title"><p class="eyebrow">Recommended for you</p><h2 id="loan-name"><button id="select-loan" type="button">Sarah’s education loan <span aria-hidden="true">›</span></button><span id="selected-loan" hidden>Sarah’s education loan</span></h2></div>
+          <div class="loan-title"><p class="eyebrow">Recommended for you</p><h2 id="loan-name">Sarah’s education loan</h2></div>
         </div>
         <div class="funding">
           <div class="funding-total"><strong id="funded">CHF 0</strong><span id="target">of CHF 20,000</span></div>
@@ -51,7 +51,7 @@
         <div class="funding-meta"><span id="investors">0 investors</span><span id="seeded" hidden></span></div>
         <div id="action-panel" class="action-panel">
           <div id="guardian" hidden>
-            <p class="eyebrow">Simulated Guardian Rail</p>
+            <p class="eyebrow">Guardian Rail</p>
             <ol class="checks" id="checks">
               <li>Investor eligibility</li><li>Wallet balance and loan capacity</li><li>Human approval required</li>
             </ol>

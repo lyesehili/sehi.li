@@ -26,8 +26,13 @@ async function main() {
     await presenter.getByRole("button", {name: "Unlock presenter view"}).click();
     await presenter.getByText("Enter the presenter access token.").waitFor();
     await view(presenter, "access").fill(admin);
+    const firstState = presenter.waitForResponse(response => new URL(response.url()).pathname === "/v1/state" && response.ok());
     await presenter.getByRole("button", {name: "Unlock presenter view"}).click();
     await view(presenter, "controls").waitFor();
+    const {session: previous} = await (await firstState).json();
+    if (previous && previous.funded === previous.target) {
+      await presenter.getByRole("button", {name: "Back to the demo"}).click();
+    }
     await view(presenter, "allocation").fill("500");
     await view(presenter, "seed-funding").fill("19000");
     await view(presenter, "open-session").click();
@@ -61,7 +66,8 @@ async function main() {
         await page.getByText("1 investor", {exact: true}).waitFor();
         assert.equal(await page.locator("#chain .block").count(), 2);
       }
-      await page.getByRole("button", {name: "Sarah’s education loan"}).click();
+      await page.getByRole("heading", {name: "Sarah’s education loan"}).waitFor();
+      await page.getByText("Guardian Rail", {exact: true}).waitFor();
       const confirmation = page.getByRole("button", {name: "Confirm investment"});
       await confirmation.waitFor();
       assert.equal(await page.locator("#checks .passed").count(), 3);

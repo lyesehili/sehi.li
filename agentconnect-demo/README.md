@@ -27,7 +27,8 @@ page before the purchase cue so their test wallets can be funded in the
 background.
 
 The phone shows the wallet first. **Search for matching loans** reveals
-Sarah. Select her loan, check the CHF amount and loan share, and confirm.
+Sarah and opens the investment form after the Guardian Rail checks. Check
+the CHF amount and loan share, then confirm.
 Both views animate the confirmed contributions in the green progress bar
 and shared blockchain feed. At 100%, the celebration opens as a dialog.
 

@@ -147,9 +147,6 @@ input{width:100%;min-height:44px;border:1px solid #d2cbc2;border-radius:9px;padd
 #message:empty{display:none}
 .loan .action-panel:not(:has(> :not([hidden]))){display:none}
 .loan-title{min-width:0}
-#select-loan{font:inherit;font-weight:inherit;letter-spacing:inherit;text-align:left;color:var(--ink);border:0;background:none;padding:0;cursor:pointer;min-height:44px}
-#select-loan span{color:var(--dark-red);margin-left:4px}
-#select-loan:disabled{opacity:.65;cursor:default}
 .quote-error{font-size:14px;color:var(--dark-red);font-weight:650;margin-top:5px}
 .quote-share{font-size:14px;color:var(--green);font-weight:650;margin-top:5px}
 .percent{color:var(--green)}
@@ -160,3 +157,72 @@ dialog.celebration::backdrop{background:#1119;backdrop-filter:blur(3px)}
 .celebration > h2 + p{margin:0 0 12px}
 #dismiss-celebration{margin-top:14px}
 @media(min-width:720px){.audience .wallet{grid-column:1;grid-row:1}.audience .loan{grid-column:1;grid-row:2}.audience .activity{grid-column:2;grid-row:1/span 2}}
+
+/* Audience styling uses the Investor View typeface and palette from the deck. */
+.audience {
+  font-family: "Inter Tight", "Helvetica Neue", Arial, sans-serif;
+  background: #f3f1ed;
+}
+.audience .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-height: 58px;
+  padding-inline: max(16px, env(safe-area-inset-left));
+}
+.audience .topbar .brand {
+  font-size: 22px;
+  font-weight: 670;
+}
+.audience .connection {
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: #f3f1ed;
+}
+.audience .connection.live {
+  background: var(--green-pale);
+}
+.audience .dashboard {
+  max-width: 935px;
+}
+.audience .intro h1 {
+  font-size: clamp(31px, 6vw, 46px);
+  font-weight: 600;
+}
+.audience .card {
+  border-color: #dedad3;
+  border-radius: 16px;
+  box-shadow: 0 2px 4px #25231f06;
+}
+.audience .wallet-cash {
+  margin-top: 11px;
+  padding: 16px;
+  background: #252627;
+}
+.audience .wallet-cash > strong {
+  font-size: clamp(32px, 8vw, 42px);
+  font-weight: 580;
+}
+.audience .wallet-tokens {
+  padding-block: 13px;
+  border-bottom: 1px solid var(--line);
+}
+.audience .primary {
+  min-height: 48px;
+  border-radius: 14px;
+}
+.audience .loan {
+  border-left: 3px solid var(--red);
+}
+.audience #guardian {
+  padding: 11px 12px;
+  border: 1px solid #d5e9db;
+  border-radius: 12px;
+  background: #f5faf6;
+}
+.audience #guardian .eyebrow {
+  color: var(--green);
+}
+.audience #quote input {
+  font-variant-numeric: tabular-nums;
+}
