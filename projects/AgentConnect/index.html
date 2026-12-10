@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>AgentConnect — Lyes Sehili</title>
-  <meta name="description" content="An animated demo of AI-assisted loan origination and trading loan fractions on Ethereum.">
+  <meta name="description" content="An AI-assisted lending marketplace with tokenized loan participation, built for the UBS Global Coding Challenge final.">
   <meta name="author" content="Lyes Sehili">
 
   <link rel="canonical" href="https://sehi.li/projects/AgentConnect/">
   <meta property="og:type" content="article">
   <meta property="og:site_name" content="Lyes Sehili">
   <meta property="og:title" content="AgentConnect — Lyes Sehili">
-  <meta property="og:description" content="An animated demo of AI-assisted loan origination and trading loan fractions on Ethereum.">
+  <meta property="og:description" content="An AI-assisted lending marketplace with tokenized loan participation, built for the UBS Global Coding Challenge final.">
   <meta property="og:url" content="https://sehi.li/projects/AgentConnect/">
   <meta property="og:locale" content="en_GB">
   <meta property="og:image" content="https://sehi.li/assets/images/social.png">
@@ -50,15 +50,29 @@
         <header class="page-heading">
           <p class="project-category">UBS Global Coding Challenge</p>
           <h1>AgentConnect</h1>
-          <p class="lede">An animated demo of AI-assisted loan origination and trading loan fractions on Ethereum.</p>
+          <p class="lede">An AI-assisted lending marketplace with tokenized loan participation, built for the UBS Global Coding Challenge final.</p>
           <dl class="project-facts">
-            <div><dt>Status</dt><dd>Demo</dd></div>
+            <div><dt>Status</dt><dd>Finalist prototype</dd></div>
+            <div><dt>Technologies</dt><dd>Solidity, Foundry, FastAPI, React, TypeScript, Arbitrum Sepolia</dd></div>
           </dl>
         </header>
-        <p class="project-resource"><a href="/projects/AgentConnect/animation/">Open animation</a></p>
-        <p class="project-resource"><a href="/projects/AgentConnect/demo/">Open audience demo</a></p>
-        <section aria-labelledby="script">
-          <h2 id="script">script</h2>
+        <section aria-labelledby="overview">
+          <h2 id="overview">What we built</h2>
+          <p>AgentConnect is a private credit marketplace connecting borrowers, an intermediary bank, and investors. Borrowers request financing, the bank reviews terms and collateral, and investors can fund a portion of an approved loan. The bank remains the lender and retains any share it does not distribute.</p>
+          <p>The prototype covers origination, funding, repayment, and recovery after default. It also includes a secondary order book where investors can trade loan participations.</p>
+        </section>
+        <section aria-labelledby="technical-notes">
+          <h2 id="technical-notes">Design &amp; implementation</h2>
+          <p>Solidity contracts use an ERC-20 test deposit token called CHF-D for settlement and ERC-1155 tokens to record each investor’s share of a loan. A React dashboard and FastAPI backend support separate borrower, bank, and investor workflows.</p>
+          <p>In the full prototype, Gemini suggests investments based on an investor’s portfolio and mandate. Guardian Rail checks the proposal against eligibility, terms, and exposure limits, simulates the transaction, and requires investor approval before a separate signer can submit it.</p>
+        </section>
+        <section aria-labelledby="final-demo">
+          <h2 id="final-demo">The live audience demo</h2>
+          <p>For the final, we built a phone-based demo around Sarah’s CHF 20,000 education loan. Each visitor gets a wallet with CHF 500 in test cash. They search for a match, review Sarah’s loan, and choose how much to invest. The audience version stages the AI matching and Guardian Rail steps as animations. Each confirmed purchase is a real Arbitrum Sepolia testnet transaction.</p>
+          <p>Each purchase moves CHF-D into escrow and issues loan tokens in the same transaction. The wallet reflects both changes, the shared feed animates a new entry linked to Arbiscan, and every screen updates the same funding bar. At 100%, the audience and presenter see Sarah celebrate, followed by an illustration of her graduating from EPFL.</p>
+          <p class="project-resource"><a href="/projects/AgentConnect/animation/">View the final presentation</a></p>
+          <p class="project-resource"><a href="/projects/AgentConnect/demo/">Open the audience demo</a></p>
+          <p class="quiet">The interactive demo requires an active event session. The presentation is available anytime.</p>
         </section>
 
       </article>
