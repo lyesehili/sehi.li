@@ -45,8 +45,8 @@ Use directory URLs, e.g. `/projects/my-project/`. The generator writes
 `projects/my-project/index.html`, metadata, and a sitemap entry. Link the new
 project by adding its URL slug to `PROJECT_GROUPS` in `scripts/build.py`.
 The Projects list uses the detail-page title, description, and status. Set
-`listing_title` for a shorter title in both lists. Add `cv_description` to
-include a project in the CV, with its own concise description.
+`listing_title` for a shorter title in both lists. The CV includes every
+project in the Projects list and uses `cv_description` if supplied.
 For new primary navigation, edit `NAV_PRIMARY` or `NAV_MORE` in `scripts/build.py`.
 The header name links home. A custom `404.html` is included.
 

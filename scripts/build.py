@@ -152,9 +152,8 @@ def render_project_lists(projects):
               <p>{description}</p>
             </div>
           </article>''')
-            if meta.get("cv_description"):
-                cv_description = escape(meta["cv_description"], quote=False)
-                cv_entries.append(f"          <li>{link} — {cv_description}</li>")
+            cv_description = escape(meta.get("cv_description") or meta["description"], quote=False)
+            cv_entries.append(f"          <li>{link} — {cv_description}</li>")
         identifier = f"project-group-{index}"
         sections.append(f'''      <section class="project-group" aria-labelledby="{identifier}">
         <h2 id="{identifier}">{escape(label)}</h2>
