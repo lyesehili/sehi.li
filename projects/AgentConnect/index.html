@@ -58,21 +58,22 @@
         </header>
         <section aria-labelledby="overview">
           <h2 id="overview">What we built</h2>
-          <p>AgentConnect is a private credit marketplace connecting borrowers, an intermediary bank, and investors. Borrowers request financing, the bank reviews terms and collateral, and investors can fund a portion of an approved loan. The bank remains the lender and retains any share it does not distribute.</p>
-          <p>The prototype covers origination, funding, repayment, and recovery after default. It also includes a secondary order book where investors can trade loan participations.</p>
+          <p>AgentConnect is a private credit marketplace with separate workspaces for borrowers, the bank, and investors. Individuals and companies request financing and pledge collateral. The bank reviews the application, approves terms for the borrower to accept, and originates the loan. Investors buy loan-linked claims from the bank, which remains the lender and retains the unsold share.</p>
+          <p>The platform handles periodic interest, principal repayment at maturity, and recovery after default. Repayments, recoveries, and principal losses are allocated in proportion to each holder’s share, including the bank’s retained position.</p>
         </section>
         <section aria-labelledby="technical-notes">
-          <h2 id="technical-notes">Design &amp; implementation</h2>
-          <p>Solidity contracts use an ERC-20 test deposit token called CHF-D for settlement and ERC-1155 tokens to record each investor’s share of a loan. A React dashboard and FastAPI backend support separate borrower, bank, and investor workflows.</p>
-          <p>In the full prototype, Gemini suggests investments based on an investor’s portfolio and mandate. Guardian Rail checks the proposal against eligibility, terms, and exposure limits, simulates the transaction, and requires investor approval before a separate signer can submit it.</p>
+          <h2 id="technical-notes">Tokenization &amp; settlement</h2>
+          <p>Solidity contracts use an ERC-20 test deposit token called CHF-D for settlement and ERC-1155 tokens to record each investor’s share of a loan. Investors can trade those shares through a secondary order book. It reserves the buyer’s cash and the seller’s tokens while their orders are open, then matches the best prices first and gives older orders priority at the same price.</p>
+          <p>The React dashboard uses a FastAPI backend to show positions, available and reserved balances, and confirmed transactions. We deployed the contracts on Arbitrum Sepolia and used a fork of the testnet to verify a default scenario. The test checked that recovery payments matched the deposited funds, duplicate claims were rejected, and trading could continue on an unaffected loan.</p>
+        </section>
+        <section aria-labelledby="guardian-rail">
+          <h2 id="guardian-rail">AI matching &amp; Guardian Rail</h2>
+          <p>Gemini recommends loans using the investor’s portfolio and mandate. Guardian Rail checks eligibility, exact terms, and exposure limits, then simulates the proposed purchase. The investor reviews the recommendation and separately authorizes the transaction. An isolated signer rechecks the current state before submitting it, and an audit journal records the checks and settlement outcome.</p>
         </section>
         <section aria-labelledby="final-demo">
-          <h2 id="final-demo">The live audience demo</h2>
-          <p>For the final, we built a phone-based demo around Sarah’s CHF 20,000 education loan. Each visitor gets a wallet with CHF 500 in test cash. They search for a match, review Sarah’s loan, and choose how much to invest. The audience version stages the AI matching and Guardian Rail steps as animations. Each confirmed purchase is a real Arbitrum Sepolia testnet transaction.</p>
-          <p>Each purchase moves CHF-D into escrow and issues loan tokens in the same transaction. The wallet reflects both changes, the shared feed animates a new entry linked to Arbiscan, and every screen updates the same funding bar. At 100%, the audience and presenter see Sarah celebrate, followed by an illustration of her graduating from EPFL.</p>
+          <h2 id="final-demo">Presentation &amp; demo</h2>
           <p class="project-resource"><a href="/projects/AgentConnect/animation/">View the final presentation</a></p>
-          <p class="project-resource"><a href="/projects/AgentConnect/demo/">Open the audience demo</a></p>
-          <p class="quiet">The interactive demo requires an active event session. The presentation is available anytime.</p>
+          <p class="project-resource"><a href="/projects/AgentConnect/demo/">Open the audience funding demo</a> <span class="quiet">(requires an active event session)</span></p>
         </section>
 
       </article>
