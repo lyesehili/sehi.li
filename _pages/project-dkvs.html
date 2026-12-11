@@ -10,6 +10,14 @@ status: Completed
 technologies: C
 ---
         <section aria-labelledby="overview">
-          <h2 id="overview">Overview</h2>
-          <p>The store uses replication and fault-tolerant client–server communication. Its hash tables handle collisions, and key partitioning lets the store spread keys across servers.</p>
+          <h2 id="overview">What we built</h2>
+          <p>For EPFL’s CS-202 course, we built a distributed key-value store in C inspired by Amazon Dynamo. A client can insert or update a string value with <code>put</code> and retrieve it with <code>get</code>. Each server stores its share of the data in a local hash table.</p>
+        </section>
+        <section aria-labelledby="technical-notes">
+          <h2 id="technical-notes">Partitioning &amp; replication</h2>
+          <p>The client uses SHA-1 to map a key onto a ring and walks clockwise to find <code>N</code> distinct replica servers. A server can occupy several positions on the ring, so the client skips positions belonging to servers it has already selected.</p>
+        </section>
+        <section aria-labelledby="quorums">
+          <h2 id="quorums">Read &amp; write quorums</h2>
+          <p>A write succeeds after <code>W</code> servers acknowledge it. A read needs <code>R</code> replicas to return the same value. With three replicas and a quorum of two, an operation can succeed when one server is unreachable, provided the other two acknowledge the write or agree on the value.</p>
         </section>
